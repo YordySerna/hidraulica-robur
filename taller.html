@@ -1,0 +1,1676 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hidráulica Robur — POS Mesón & Inventario</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+  <style>
+    :root {
+      --bg: #0c0f15;
+      --card: #151923;
+      --surface: #1b2130;
+      --border: #283145;
+      --fg: #f3f4f6;
+      --muted: #94a3b8;
+      --accent: #f59e0b;
+      --accent-fg: #111827;
+      --ok: #22c55e;
+      --danger: #ef4444;
+    }
+    html.light {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --surface: #f8fafc;
+      --border: #dbe3ee;
+      --fg: #0f172a;
+      --muted: #475569;
+      --accent: #d97706;
+      --accent-fg: #ffffff;
+      --ok: #16a34a;
+      --danger: #dc2626;
+    }
+    body {
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .card { background: var(--card); border: 1px solid var(--border); }
+    .surf { background: var(--surface); border: 1px solid var(--border); }
+    .inp {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--fg);
+      border-radius: 0.5rem;
+      padding: 0.45rem 0.65rem;
+      font-size: 0.85rem;
+      width: 100%;
+    }
+    .inp:focus { outline: none; border-color: var(--accent); }
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-fg);
+      font-weight: 700;
+      border-radius: 0.55rem;
+      transition: opacity 0.15s;
+    }
+    .btn-primary:hover { opacity: 0.92; }
+    .btn-ghost {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--fg);
+      border-radius: 0.55rem;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="antialiased min-h-screen pb-20 lg:pb-6">
+
+  <!-- ==================== AUTH SCREEN ==================== -->
+  <div id="authScreen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="card rounded-2xl max-w-md w-full p-6 space-y-5 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="inline-block text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30">Hidráulica Robur · Loncoche</span>
+          <h1 class="text-xl font-extrabold mt-1.5">Sistema de Mesón y Stock</h1>
+          <p class="text-xs text-[var(--muted)] mt-0.5">Cotizador automático de mangueras, inventario real y ganancias</p>
+        </div>
+        <button id="authThemeBtn" class="btn-ghost px-2.5 py-1.5 text-sm cursor-pointer">☀️</button>
+      </div>
+
+      <div class="flex rounded-lg p-1 surf text-xs font-semibold">
+        <button id="tabLogin" class="flex-1 py-1.5 rounded-md bg-[var(--accent)] text-[var(--accent-fg)] cursor-pointer">Iniciar sesión</button>
+        <button id="tabSignup" class="flex-1 py-1.5 rounded-md text-[var(--muted)] cursor-pointer">Crear cuenta</button>
+      </div>
+
+      <form id="authForm" class="space-y-3">
+        <div id="nameWrap" class="hidden">
+          <label class="block text-xs text-[var(--muted)] mb-1">Tu nombre (ej. Yordy o Hermano)</label>
+          <input id="authName" type="text" class="inp" placeholder="Ej: Yordy Serna" />
+        </div>
+        <div>
+          <label class="block text-xs text-[var(--muted)] mb-1">Correo electrónico</label>
+          <input id="authEmail" type="email" required class="inp" placeholder="correo@ejemplo.cl" />
+        </div>
+        <div>
+          <label class="block text-xs text-[var(--muted)] mb-1">Contraseña (mínimo 6 caracteres)</label>
+          <input id="authPass" type="password" required minlength="6" class="inp" placeholder="••••••••" />
+        </div>
+        <div id="authMsg" class="hidden text-xs p-2.5 rounded-lg border"></div>
+        <button id="authSubmit" type="submit" class="btn-primary w-full py-2.5 text-sm cursor-pointer">Entrar al taller</button>
+      </form>
+
+      <div class="surf rounded-xl p-3 text-xs text-[var(--muted)] space-y-1">
+        <p class="font-semibold text-[var(--fg)]">¿Primera vez abriendo el sistema?</p>
+        <p>• La <b>primera cuenta</b> que se registre queda automáticamente como <b>Dueño (acceso total + ganancias)</b>.</p>
+        <p>• La <b>segunda cuenta</b> (ej. tu hermano) queda como <b>Vendedor</b> para atender el mesón y descontar stock.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN APP ==================== -->
+  <div id="appShell" class="hidden">
+    <!-- Top Bar -->
+    <header class="sticky top-0 z-30 card border-x-0 border-t-0 backdrop-blur-md">
+      <div class="max-w-7xl mx-auto px-3 sm:px-4 h-14 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-lg bg-[var(--accent)] text-[var(--accent-fg)] font-black flex items-center justify-center text-sm shrink-0">HR</div>
+          <div class="min-w-0">
+            <div class="font-bold text-sm leading-tight truncate">Hidráulica Robur · POS</div>
+            <div id="userLine" class="text-[11px] text-[var(--muted)] truncate">Cargando...</div>
+          </div>
+        </div>
+
+        <!-- Desktop Tabs -->
+        <nav class="hidden lg:flex items-center gap-1 text-xs font-semibold">
+          <button data-tab="pos" class="nav-btn px-3 py-1.5 rounded-lg cursor-pointer">⚡ Armar y Vender</button>
+          <button data-tab="stock" class="nav-btn px-3 py-1.5 rounded-lg cursor-pointer">📦 Stock e Inventario</button>
+          <button data-tab="sales" class="nav-btn px-3 py-1.5 rounded-lg cursor-pointer">📊 Ventas y Ganancias</button>
+          <button data-tab="config" class="nav-btn px-3 py-1.5 rounded-lg cursor-pointer">⚙️ Tarifas y Equipo</button>
+        </nav>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <a href="catalogo-3d.html" target="_blank" class="btn-ghost px-2.5 py-1.5 text-xs hidden sm:inline-flex items-center gap-1" title="Abrir visor 3D de conectores">🧊 3D</a>
+          <button id="btnToggleCost" class="btn-ghost px-2.5 py-1.5 text-xs cursor-pointer hidden" title="Mostrar u ocultar costos/ganancias">👁️ Costos</button>
+          <button id="btnTheme" class="btn-ghost px-2 py-1.5 text-xs cursor-pointer" title="Cambiar tema">☀️</button>
+          <button id="btnLogout" class="btn-ghost px-2.5 py-1.5 text-xs text-red-400 cursor-pointer" title="Cerrar sesión">Salir</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed top-16 right-4 z-50 hidden max-w-sm px-4 py-2.5 rounded-xl text-xs font-semibold shadow-xl border"></div>
+
+    <main class="max-w-7xl mx-auto p-3 sm:p-4">
+
+      <!-- ==================== TAB 1: POS / ARMAR Y VENDER ==================== -->
+      <section id="view-pos" class="tab-view grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+        <!-- Left: Hose Builder + Loose Parts -->
+        <div class="lg:col-span-7 space-y-4">
+
+          <!-- Quick Hose Builder -->
+          <div class="card rounded-2xl p-4 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h2 class="font-extrabold text-base flex items-center gap-1.5">⚡ Armador Rápido de Manguera</h2>
+                <p class="text-xs text-[var(--muted)]">Elige manguera, largo y las 2 puntas · La férula y el Ø de prensado se eligen solos</p>
+              </div>
+              <span id="crimpBadge" class="hidden sm:inline-flex items-center text-[11px] font-mono font-bold px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-400 border border-amber-500/30"></span>
+            </div>
+
+            <!-- Step 1: Hose Type -->
+            <div>
+              <label class="block text-xs font-semibold text-[var(--muted)] mb-1.5">1. Manguera (elige tipo y medida)</label>
+              <div id="hoseBtns" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+            </div>
+
+            <!-- Step 2: Length -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-[var(--muted)] mb-1">2. Largo de la manguera (en centímetros)</label>
+                <div class="flex items-center gap-2">
+                  <input id="hoseCm" type="number" min="15" max="5000" step="5" value="100" class="inp font-mono font-bold text-base" />
+                  <span class="text-xs font-mono text-[var(--muted)] shrink-0">cm</span>
+                </div>
+                <div class="flex flex-wrap gap-1 mt-1.5">
+                  <button type="button" data-cm="50" class="cm-preset btn-ghost px-2 py-0.5 text-[11px] cursor-pointer">50 cm</button>
+                  <button type="button" data-cm="75" class="cm-preset btn-ghost px-2 py-0.5 text-[11px] cursor-pointer">75 cm</button>
+                  <button type="button" data-cm="100" class="cm-preset btn-ghost px-2 py-0.5 text-[11px] cursor-pointer">1,0 m</button>
+                  <button type="button" data-cm="150" class="cm-preset btn-ghost px-2 py-0.5 text-[11px] cursor-pointer">1,5 m</button>
+                  <button type="button" data-cm="200" class="cm-preset btn-ghost px-2 py-0.5 text-[11px] cursor-pointer">2,0 m</button>
+                </div>
+                <p id="minLenNote" class="text-[11px] text-amber-400 mt-1 hidden"></p>
+              </div>
+
+              <!-- Auto Ferrule Info -->
+              <div class="surf rounded-xl p-2.5 flex flex-col justify-between">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-[11px] font-semibold text-[var(--muted)]">Férula automática</span>
+                  <div class="flex items-center gap-1 text-xs">
+                    <span class="text-[var(--muted)]">Cant:</span>
+                    <select id="ferruleQty" class="inp !w-14 !py-0.5 text-center font-mono">
+                      <option value="2" selected>2</option>
+                      <option value="1">1</option>
+                      <option value="0">0</option>
+                    </select>
+                  </div>
+                </div>
+                <div id="autoFerruleInfo" class="mt-1 text-xs font-semibold"></div>
+                <div id="autoCrimpInfo" class="mt-1 text-[11px] font-mono text-amber-400"></div>
+              </div>
+            </div>
+
+            <!-- Step 3: Ends A & B -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-[var(--muted)] mb-1">3. Punta A (Terminal izquierdo)</label>
+                <select id="endASelect" class="inp"></select>
+                <div id="endAInfo" class="text-[11px] text-[var(--muted)] mt-1"></div>
+              </div>
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label class="text-xs font-semibold text-[var(--muted)]">4. Punta B (Terminal derecho)</label>
+                  <button id="btnCopyEndA" type="button" class="text-[11px] text-amber-400 hover:underline cursor-pointer">Igual a Punta A</button>
+                </div>
+                <select id="endBSelect" class="inp"></select>
+                <div id="endBInfo" class="text-[11px] text-[var(--muted)] mt-1"></div>
+              </div>
+            </div>
+
+            <!-- Optional Spiral + Hose Preview + Add Button -->
+            <div class="surf rounded-xl p-3 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label class="inline-flex items-center gap-2 text-xs cursor-pointer">
+                  <input id="chkSpiral" type="checkbox" class="accent-amber-500 w-4 h-4" />
+                  <span>Agregar <b>espiral protector</b> del mismo largo</span>
+                </label>
+                <select id="spiralSelect" class="inp !w-auto !py-1 text-xs hidden"></select>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
+                <div>
+                  <div class="text-[11px] text-[var(--muted)]">Estimado de esta manguera (con prensado e IVA):</div>
+                  <div class="flex items-baseline gap-2">
+                    <span id="builderPreviewTotal" class="text-xl font-black font-mono text-[var(--accent)]">$0</span>
+                    <span id="builderPreviewProfit" class="owner-only text-xs font-mono text-emerald-400 font-semibold"></span>
+                  </div>
+                </div>
+                <button id="btnAddHose" type="button" class="btn-primary px-4 py-2.5 text-sm cursor-pointer">
+                  + Agregar Manguera al Pedido
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Loose Parts & Quick Services -->
+          <div class="card rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="font-bold text-sm">🔩 Agregar Repuestos Sueltos, Adaptadores o Servicios</h2>
+              <div class="flex gap-1.5">
+                <button id="btnAddCrimpOnly" type="button" class="btn-ghost px-2.5 py-1 text-xs cursor-pointer">+ Prensado solo</button>
+                <button id="btnAddManualLine" type="button" class="btn-ghost px-2.5 py-1 text-xs cursor-pointer">+ Ítem manual</button>
+              </div>
+            </div>
+            <input id="looseSearch" type="text" class="inp" placeholder="Buscar adaptador, acople rápido ISO-A, O-ring ORFS, espiral o conector suelto..." />
+            <div id="looseResults" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-60 overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+
+        <!-- Right: Active Order Cart + Checkout -->
+        <div class="lg:col-span-5 space-y-3 lg:sticky lg:top-18">
+          <div class="card rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between border-b border-[var(--border)] pb-2.5">
+              <div>
+                <h2 class="font-extrabold text-base">🧾 Pedido Actual</h2>
+                <p id="cartCount" class="text-xs text-[var(--muted)]">0 ítems en el pedido</p>
+              </div>
+              <button id="btnClearCart" type="button" class="text-xs text-red-400 hover:underline cursor-pointer">Vaciar</button>
+            </div>
+
+            <!-- Cart lines -->
+            <div id="cartLines" class="space-y-2 max-h-72 overflow-y-auto pr-1">
+              <div class="text-center py-8 text-xs text-[var(--muted)]">
+                Arma una manguera a la izquierda o agrega repuestos sueltos para ver el total a cobrar.
+              </div>
+            </div>
+
+            <!-- Fees & Discounts -->
+            <div class="surf rounded-xl p-3 space-y-2 text-xs">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-semibold">Prensado / Armado (neto)</span>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[var(--muted)]">$</span>
+                  <input id="cartCrimpFee" type="number" step="500" min="0" value="0" class="inp !w-24 !py-1 text-right font-mono font-bold" />
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-2 pt-1">
+                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input id="chkFreqDisc" type="checkbox" class="accent-amber-500" />
+                  <span>Cliente frecuente (-<span id="lblDiscPct">10</span>%)</span>
+                </label>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input id="chkUrgency" type="checkbox" class="accent-amber-500" />
+                  <span>Urgencia (+$<span id="lblUrgFee">15.000</span>)</span>
+                </label>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input id="chkField" type="checkbox" class="accent-amber-500" />
+                  <span>Terreno (+$<span id="lblFieldFee">25.000</span>)</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Customer & Payment -->
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <input id="custName" type="text" class="inp col-span-2" placeholder="Nombre cliente o empresa (opcional)" />
+              <input id="custPhone" type="text" class="inp" placeholder="WhatsApp cliente (ej. +569...)" />
+              <input id="custMachine" type="text" class="inp" placeholder="Máquina (ej. Garra, Retro)" />
+              <select id="payMethod" class="inp">
+                <option value="efectivo">💵 Efectivo</option>
+                <option value="transferencia">🏦 Transferencia</option>
+                <option value="debito">💳 Débito</option>
+                <option value="credito">💳 Crédito</option>
+                <option value="cuenta_corriente">📋 Cuenta Corriente</option>
+              </select>
+              <select id="docType" class="inp">
+                <option value="boleta">🧾 Boleta</option>
+                <option value="factura">📄 Factura</option>
+                <option value="interno">📝 Comprobante interno</option>
+              </select>
+            </div>
+
+            <!-- Totals Box -->
+            <div class="rounded-xl bg-[var(--bg)] border border-[var(--border)] p-3 space-y-1.5">
+              <div class="flex justify-between text-xs text-[var(--muted)]">
+                <span>Subtotal Neto</span>
+                <span id="sumNet" class="font-mono">$0</span>
+              </div>
+              <div class="flex justify-between text-xs text-[var(--muted)]">
+                <span>IVA (19%)</span>
+                <span id="sumIva" class="font-mono">$0</span>
+              </div>
+              <div class="flex justify-between items-baseline pt-1.5 border-t border-[var(--border)]">
+                <span class="font-extrabold text-sm">TOTAL A COBRAR</span>
+                <span id="sumTotal" class="text-2xl font-black font-mono text-[var(--accent)]">$0</span>
+              </div>
+              <div id="ownerProfitBar" class="owner-only hidden pt-1.5 mt-1 border-t border-dashed border-[var(--border)] flex justify-between text-xs">
+                <span class="text-[var(--muted)]">Costo real neto: <b id="sumCost" class="font-mono text-[var(--fg)]">$0</b></span>
+                <span class="text-emerald-400 font-bold">Ganancia neta: <span id="sumProfit" class="font-mono">$0</span></span>
+              </div>
+            </div>
+
+            <button id="btnCheckout" type="button" class="w-full py-3 rounded-xl font-extrabold text-sm bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+              ✅ Registrar Venta y Descontar Stock
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: STOCK E INVENTARIO ==================== -->
+      <section id="view-stock" class="tab-view hidden space-y-4">
+        <div class="card rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-extrabold text-base">📦 Inventario Real de Hidráulica Robur</h2>
+              <p id="stockSummaryLine" class="text-xs text-[var(--muted)]">Cargando stock...</p>
+            </div>
+            <button id="btnNewProduct" type="button" class="btn-primary px-3.5 py-2 text-xs cursor-pointer">+ Agregar Producto Manual</button>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="stockSearch" type="text" class="inp sm:w-80" placeholder="Buscar por código SKU, nombre, casillero o norma..." />
+            <div id="stockCatBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs"></div>
+          </div>
+        </div>
+
+        <div class="card rounded-2xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="surf text-[11px] uppercase text-[var(--muted)]">
+                <tr>
+                  <th class="px-3 py-2.5">SKU / Producto</th>
+                  <th class="px-3 py-2.5">Casillero</th>
+                  <th class="px-3 py-2.5 text-right">Stock</th>
+                  <th class="px-3 py-2.5 text-right owner-only">Costo Neto</th>
+                  <th class="px-3 py-2.5 text-right">Venta Neto</th>
+                  <th class="px-3 py-2.5 text-right">Venta c/IVA</th>
+                  <th class="px-3 py-2.5 text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="stockTableBody" class="divide-y divide-[var(--border)]"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: VENTAS Y GANANCIAS ==================== -->
+      <section id="view-sales" class="tab-view hidden space-y-4">
+        <!-- KPI Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="card rounded-2xl p-3.5">
+            <div class="text-[11px] text-[var(--muted)] font-semibold">Ventas Hoy (c/IVA)</div>
+            <div id="kpiTodaySales" class="text-xl font-black font-mono mt-1">$0</div>
+            <div id="kpiTodayCount" class="text-[11px] text-[var(--muted)] mt-0.5">0 ventas</div>
+          </div>
+          <div class="card rounded-2xl p-3.5 owner-only">
+            <div class="text-[11px] text-[var(--muted)] font-semibold">Ganancia Neta Hoy</div>
+            <div id="kpiTodayProfit" class="text-xl font-black font-mono text-emerald-400 mt-1">$0</div>
+            <div id="kpiTodayMargin" class="text-[11px] text-[var(--muted)] mt-0.5">Margen neto</div>
+          </div>
+          <div class="card rounded-2xl p-3.5">
+            <div class="text-[11px] text-[var(--muted)] font-semibold">Ventas del Mes (c/IVA)</div>
+            <div id="kpiMonthSales" class="text-xl font-black font-mono text-amber-400 mt-1">$0</div>
+            <div id="kpiMonthProfit" class="owner-only text-[11px] text-emerald-400 mt-0.5">Ganancia: $0</div>
+          </div>
+          <div class="card rounded-2xl p-3.5">
+            <div class="text-[11px] text-[var(--muted)] font-semibold">Stock Crítico / Valor</div>
+            <div id="kpiLowStock" class="text-xl font-black font-mono text-red-400 mt-1">0 ítems</div>
+            <div id="kpiInvValue" class="owner-only text-[11px] text-[var(--muted)] mt-0.5">Inv. neto: $0</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <!-- Sales list -->
+          <div class="lg:col-span-8 card rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="font-extrabold text-base">🧾 Historial de Ventas</h2>
+              <button id="btnRefreshSales" class="btn-ghost px-2.5 py-1 text-xs cursor-pointer">↻ Actualizar</button>
+            </div>
+            <div id="salesList" class="space-y-2.5"></div>
+          </div>
+
+          <!-- Recent stock movements -->
+          <div class="lg:col-span-4 card rounded-2xl p-4 space-y-3">
+            <h2 class="font-extrabold text-sm">🔄 Últimos Movimientos de Stock</h2>
+            <div id="movementsList" class="space-y-2 max-h-[540px] overflow-y-auto pr-1 text-xs"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: CONFIGURACIÓN Y EQUIPO ==================== -->
+      <section id="view-config" class="tab-view hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div class="lg:col-span-7 card rounded-2xl p-4 space-y-4">
+          <div>
+            <h2 class="font-extrabold text-base">⚙️ Tarifas de Prensado y Reglas del Taller</h2>
+            <p class="text-xs text-[var(--muted)]">Cambios se guardan en Supabase y aplican al tiro para ti y tu hermano</p>
+          </div>
+          <form id="configForm" class="grid grid-cols-2 gap-3 text-xs">
+            <div>
+              <label class="block text-[var(--muted)] mb-1">Prensado R2 (1/4"–1/2") neto</label>
+              <input id="cfgCrimpR2" type="number" step="500" class="inp font-mono" />
+            </div>
+            <div>
+              <label class="block text-[var(--muted)] mb-1">Prensado 1/2" 4SP / R9 neto</label>
+              <input id="cfgCrimp4sp" type="number" step="500" class="inp font-mono" />
+            </div>
+            <div>
+              <label class="block text-[var(--muted)] mb-1">Prensado 5/8" neto</label>
+              <input id="cfgCrimp10" type="number" step="500" class="inp font-mono" />
+            </div>
+            <div>
+              <label class="block text-[var(--muted)] mb-1">Prensado 3/4" neto</label>
+              <input id="cfgCrimp12" type="number" step="500" class="inp font-mono" />
+            </div>
+            <div>
+              <label class="block text-[var(--muted)] mb-1">Prensado SOLO R2 (cliente trae piezas)</label>
+              <input id="cfgCrimpOnlyR2" type="number" step="500" class="inp font-mono" />
+            </div>
+            <div>
+              <label class="block text-[var(--muted)] mb-1">Prensado SOLO 4SP / R9</label>
+              <input id="cfgCrimpOnly4sp" type="number" step="500" class="inp font-mono" />
+            </div>
+            <div>
+              <label class="block text-[var(--muted)] mb-1">Largo mínimo facturable (metros)</label>
+              <input id="cfgMinHose" type="number" step="0.1" min="0.1" class="inp font-mono" />
+            </div>
+            <div>
+              <label class="block text-[var(--muted)] mb-1">Descuento cliente frecuente (%)</label>
+              <input id="cfgDiscPct" type="number" step="1" min="0" max="50" class="inp font-mono" />
+            </div>
+            <div>
+              <label class="block text-[var(--muted)] mb-1">Recargo urgencia (neto)</label>
+              <input id="cfgUrgency" type="number" step="1000" class="inp font-mono" />
+            </div>
+            <div>
+              <label class="block text-[var(--muted)] mb-1">Visita a terreno (neto)</label>
+              <input id="cfgField" type="number" step="1000" class="inp font-mono" />
+            </div>
+            <div class="col-span-2 pt-2">
+              <button id="btnSaveConfig" type="submit" class="btn-primary px-4 py-2 text-xs cursor-pointer">Guardar Configuración</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="lg:col-span-5 card rounded-2xl p-4 space-y-3">
+          <div>
+            <h2 class="font-extrabold text-base">👥 Equipo del Taller</h2>
+            <p class="text-xs text-[var(--muted)]">Tu hermano crea su cuenta con su correo y aparece acá como Vendedor</p>
+          </div>
+          <div id="teamList" class="space-y-2 text-xs"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Mobile Bottom Nav -->
+    <nav class="lg:hidden fixed bottom-0 left-0 right-0 z-30 card border-x-0 border-b-0 grid grid-cols-4 text-[11px] font-semibold">
+      <button data-tab="pos" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 cursor-pointer"><span>⚡</span><span>Vender</span></button>
+      <button data-tab="stock" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 cursor-pointer"><span>📦</span><span>Stock</span></button>
+      <button data-tab="sales" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 cursor-pointer"><span>📊</span><span>Ventas</span></button>
+      <button data-tab="config" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 cursor-pointer"><span>⚙️</span><span>Tarifas</span></button>
+    </nav>
+  </div>
+
+  <!-- ==================== MODAL: ADJUST STOCK ==================== -->
+  <div id="modalStock" class="fixed inset-0 z-50 hidden bg-black/70 flex items-center justify-center p-4">
+    <div class="card rounded-2xl max-w-md w-full p-5 space-y-3.5">
+      <div class="flex items-center justify-between">
+        <h3 class="font-extrabold text-sm">📦 Ajustar / Ingresar Stock</h3>
+        <button onclick="closeModal('modalStock')" class="text-[var(--muted)] text-lg cursor-pointer">×</button>
+      </div>
+      <div id="adjItemTitle" class="text-xs font-semibold text-amber-400"></div>
+      <form id="adjForm" class="space-y-3 text-xs">
+        <input id="adjItemId" type="hidden" />
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[var(--muted)] mb-1">Tipo de movimiento</label>
+            <select id="adjDir" class="inp">
+              <option value="add">➕ Ingreso / Compra</option>
+              <option value="sub">➖ Salida / Merma</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[var(--muted)] mb-1">Cantidad (<span id="adjUnit">un</span>)</label>
+            <input id="adjQty" type="number" step="0.1" min="0.1" required class="inp font-mono font-bold" />
+          </div>
+        </div>
+        <div class="owner-only">
+          <label class="block text-[var(--muted)] mb-1">Actualizar costo neto unitario (opcional)</label>
+          <input id="adjNewCost" type="number" step="1" min="0" class="inp font-mono" placeholder="Dejar vacío para mantener el actual" />
+        </div>
+        <div>
+          <label class="block text-[var(--muted)] mb-1">Motivo / Factura</label>
+          <input id="adjReason" type="text" class="inp" placeholder="Ej: Factura Oleoflex #14200 o conteo físico" />
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closeModal('modalStock')" class="btn-ghost px-3 py-2 cursor-pointer">Cancelar</button>
+          <button type="submit" class="btn-primary px-4 py-2 cursor-pointer">Guardar Movimiento</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: NEW / EDIT PRODUCT ==================== -->
+  <div id="modalProduct" class="fixed inset-0 z-50 hidden bg-black/70 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="card rounded-2xl max-w-lg w-full p-5 space-y-3.5 my-auto">
+      <div class="flex items-center justify-between">
+        <h3 id="prodModalTitle" class="font-extrabold text-sm">➕ Nuevo Producto en Inventario</h3>
+        <button onclick="closeModal('modalProduct')" class="text-[var(--muted)] text-lg cursor-pointer">×</button>
+      </div>
+      <form id="prodForm" class="grid grid-cols-2 gap-2.5 text-xs">
+        <input id="pId" type="hidden" />
+        <div>
+          <label class="block text-[var(--muted)] mb-1">Código SKU *</label>
+          <input id="pSku" type="text" required class="inp font-mono uppercase" placeholder="EJ: HJIC0810" />
+        </div>
+        <div>
+          <label class="block text-[var(--muted)] mb-1">Categoría *</label>
+          <select id="pCat" class="inp">
+            <option value="manguera">Manguera</option>
+            <option value="ferrula">Férula</option>
+            <option value="terminal">Terminal</option>
+            <option value="adaptador">Adaptador</option>
+            <option value="acople">Acople Rápido</option>
+            <option value="oring">O-Ring</option>
+            <option value="espiral">Espiral Protector</option>
+            <option value="otro">Otro</option>
+          </select>
+        </div>
+        <div class="col-span-2">
+          <label class="block text-[var(--muted)] mb-1">Nombre descriptivo *</label>
+          <input id="pName" type="text" required class="inp" placeholder="Ej: Terminal Hembra JIC 10 Recto (espiga 1/2&quot;)" />
+        </div>
+        <div>
+          <label class="block text-[var(--muted)] mb-1">Tipo Manguera (si aplica)</label>
+          <select id="pHoseSpec" class="inp">
+            <option value="">No aplica</option>
+            <option value="R2">R2 (2 mallas / 2SN)</option>
+            <option value="4SP">4SP / R9 (4 mallas)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[var(--muted)] mb-1">Medida Dash (manguera/espiga)</label>
+          <select id="pDash" class="inp">
+            <option value="">No aplica</option>
+            <option value="04">-04 (1/4")</option>
+            <option value="06">-06 (3/8")</option>
+            <option value="08">-08 (1/2")</option>
+            <option value="10">-10 (5/8")</option>
+            <option value="12">-12 (3/4")</option>
+            <option value="16">-16 (1")</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[var(--muted)] mb-1">Norma rosca</label>
+          <select id="pNorm" class="inp">
+            <option value="">No aplica</option>
+            <option value="JIC">JIC 37°</option>
+            <option value="BSP">BSP 60°</option>
+            <option value="ORFS">ORFS Cara Plana</option>
+            <option value="NPT">NPT Cónica</option>
+            <option value="ISO-A">ISO-A</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[var(--muted)] mb-1">Unidad</label>
+          <select id="pUnit" class="inp">
+            <option value="un">Unidad (un)</option>
+            <option value="m">Metros (m)</option>
+            <option value="juego">Juego</option>
+            <option value="kit">Kit</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[var(--muted)] mb-1">Stock inicial / actual *</label>
+          <input id="pStock" type="number" step="0.1" min="0" required class="inp font-mono" value="0" />
+        </div>
+        <div>
+          <label class="block text-[var(--muted)] mb-1">Stock mínimo (alerta)</label>
+          <input id="pMinStock" type="number" step="0.1" min="0" class="inp font-mono" value="4" />
+        </div>
+        <div>
+          <label class="block text-[var(--muted)] mb-1">Costo Neto ($) *</label>
+          <input id="pCost" type="number" step="1" min="0" required class="inp font-mono" value="0" />
+        </div>
+        <div>
+          <label class="block text-[var(--muted)] mb-1">Precio Venta Neto ($) *</label>
+          <input id="pSale" type="number" step="1" min="0" required class="inp font-mono" value="0" />
+        </div>
+        <div>
+          <label class="block text-[var(--muted)] mb-1">Casillero / Ubicación</label>
+          <input id="pBin" type="text" class="inp" placeholder="Ej: Casillero 6" />
+        </div>
+        <div>
+          <label class="block text-[var(--muted)] mb-1">Ø Prensado (si es manguera/férula)</label>
+          <input id="pCrimpOd" type="text" class="inp font-mono" placeholder="Ej: 24,5 ±0,1 mm" />
+        </div>
+        <div class="col-span-2">
+          <label class="block text-[var(--muted)] mb-1">Notas / Tapón</label>
+          <input id="pNotes" type="text" class="inp" placeholder="Ej: Tapón U 3/4 · Tuerca 22 mm" />
+        </div>
+        <div class="col-span-2 flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('modalProduct')" class="btn-ghost px-3 py-2 cursor-pointer">Cancelar</button>
+          <button type="submit" class="btn-primary px-4 py-2 cursor-pointer">Guardar Producto</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: RECEIPT / WHATSAPP ==================== -->
+  <div id="modalReceipt" class="fixed inset-0 z-50 hidden bg-black/70 flex items-center justify-center p-4">
+    <div class="card rounded-2xl max-w-md w-full p-5 space-y-3.5">
+      <div class="flex items-center justify-between">
+        <h3 class="font-extrabold text-base text-emerald-400">✅ Venta Registrada</h3>
+        <button onclick="closeModal('modalReceipt')" class="text-[var(--muted)] text-lg cursor-pointer">×</button>
+      </div>
+      <pre id="receiptText" class="surf rounded-xl p-3 text-xs font-mono whitespace-pre-wrap leading-relaxed max-h-72 overflow-y-auto"></pre>
+      <div class="flex flex-wrap gap-2">
+        <a id="btnShareWa" href="#" target="_blank" class="flex-1 text-center py-2.5 rounded-xl font-bold text-xs bg-emerald-500 text-slate-950">📲 Enviar por WhatsApp</a>
+        <button id="btnCopyReceipt" type="button" class="btn-ghost px-3.5 py-2.5 text-xs cursor-pointer">📋 Copiar</button>
+        <button type="button" onclick="closeModal('modalReceipt')" class="btn-primary px-4 py-2.5 text-xs cursor-pointer">Listo</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://umyedzpcsnajspfpgcwe.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_4JKUnAGFCRWEAN3Dn_I8sw_azFv2S-b';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const state = {
+      user: null,
+      member: null,
+      showCosts: true,
+      cfg: null,
+      items: [],
+      sales: [],
+      movements: [],
+      team: [],
+      activeTab: 'pos',
+      stockCat: 'Todos',
+      selectedHoseId: null,
+      cart: [] // { key, item_id, sku, name, qty, unit, unit_cost_net, unit_price_net, meta }
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const clp = (n) => '$' + Math.round(Number(n) || 0).toLocaleString('es-CL');
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+
+    function toast(msg, kind = 'ok') {
+      const el = $('toast');
+      el.textContent = msg;
+      el.className = `fixed top-16 right-4 z-50 max-w-sm px-4 py-2.5 rounded-xl text-xs font-semibold shadow-xl border ${
+        kind === 'err' ? 'bg-red-950/95 border-red-500 text-red-200' : 'bg-emerald-950/95 border-emerald-500 text-emerald-200'
+      }`;
+      el.classList.remove('hidden');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.add('hidden'), 3800);
+    }
+
+    function openModal(id) { $(id).classList.remove('hidden'); }
+    function closeModal(id) { $(id).classList.add('hidden'); }
+
+    // Theme
+    function applyTheme(t) {
+      document.documentElement.classList.toggle('light', t === 'light');
+      const icon = t === 'light' ? '🌙' : '☀️';
+      $('btnTheme').textContent = icon;
+      $('authThemeBtn').textContent = icon;
+      localStorage.setItem('robur_pos_theme', t);
+    }
+    applyTheme(localStorage.getItem('robur_pos_theme') || 'dark');
+    $('btnTheme').onclick = $('authThemeBtn').onclick = () => {
+      applyTheme(document.documentElement.classList.contains('light') ? 'dark' : 'light');
+    };
+
+    // ==================== AUTH ====================
+    let authMode = 'login';
+    function setAuthMode(m) {
+      authMode = m;
+      $('nameWrap').classList.toggle('hidden', m !== 'signup');
+      $('authSubmit').textContent = m === 'login' ? 'Entrar al taller' : 'Crear cuenta y entrar';
+      $('tabLogin').className = `flex-1 py-1.5 rounded-md cursor-pointer ${m==='login' ? 'bg-[var(--accent)] text-[var(--accent-fg)]' : 'text-[var(--muted)]'}`;
+      $('tabSignup').className = `flex-1 py-1.5 rounded-md cursor-pointer ${m==='signup' ? 'bg-[var(--accent)] text-[var(--accent-fg)]' : 'text-[var(--muted)]'}`;
+      $('authMsg').classList.add('hidden');
+    }
+    $('tabLogin').onclick = () => setAuthMode('login');
+    $('tabSignup').onclick = () => setAuthMode('signup');
+
+    function showAuthMsg(msg, isErr = true) {
+      const el = $('authMsg');
+      el.textContent = msg;
+      el.className = `text-xs p-2.5 rounded-lg border ${isErr ? 'bg-red-500/10 border-red-500/40 text-red-400' : 'bg-emerald-500/10 border-emerald-500/40 text-emerald-400'}`;
+      el.classList.remove('hidden');
+    }
+
+    $('authForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const email = $('authEmail').value.trim();
+      const password = $('authPass').value;
+      const display_name = $('authName').value.trim();
+      $('authSubmit').disabled = true;
+      try {
+        if (authMode === 'login') {
+          const { error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+        } else {
+          const { data, error } = await sb.auth.signUp({
+            email,
+            password,
+            options: { data: { display_name: display_name || email.split('@')[0] } }
+          });
+          if (error) throw error;
+          if (!data.session) {
+            showAuthMsg('Cuenta creada. Revisa tu correo para confirmar el link y luego inicia sesión.', false);
+            return;
+          }
+        }
+      } catch (err) {
+        showAuthMsg(err.message || 'Error de autenticación');
+      } finally {
+        $('authSubmit').disabled = false;
+      }
+    };
+
+    $('btnLogout').onclick = async () => {
+      await sb.auth.signOut();
+    };
+
+    // ==================== DATA LOADING ====================
+    async function loadAllData() {
+      const [mRes, cRes, iRes] = await Promise.all([
+        sb.from('workshop_members').select('*').eq('user_id', state.user.id).maybeSingle(),
+        sb.from('pricing_config').select('*').order('id', { ascending: true }).limit(1).maybeSingle(),
+        sb.from('inventory_items').select('*').eq('is_active', true).order('category').order('dash_size').order('name')
+      ]);
+      if (mRes.error) throw mRes.error;
+      state.member = mRes.data;
+      if (!state.member || !state.member.active) {
+        toast('Tu usuario está desactivado. Pídele a Yordy que te active en Equipo.', 'err');
+        return;
+      }
+      state.cfg = cRes.data;
+      state.items = iRes.data || [];
+
+      const isOwner = state.member.role === 'owner';
+      state.showCosts = isOwner;
+      $('btnToggleCost').classList.toggle('hidden', !isOwner);
+      $('userLine').textContent = `${state.member.display_name} · ${isOwner ? 'Dueño (acceso total)' : 'Vendedor Mesón'}`;
+      syncOwnerVisibility();
+
+      if (!state.selectedHoseId) {
+        const defHose = state.items.find(i => i.sku === 'HFCMAN4SP08') || state.items.find(i => i.category === 'manguera');
+        if (defHose) state.selectedHoseId = defHose.id;
+      }
+
+      renderPosBuilder();
+      renderLooseResults();
+      renderCart();
+      renderStockCats();
+      renderStockTable();
+      fillConfigForm();
+      await loadSalesAndMovements();
+      if (isOwner) await loadTeam();
+    }
+
+    async function loadSalesAndMovements() {
+      const [sRes, mvRes] = await Promise.all([
+        sb.from('sales').select('*, sale_items(*)').order('created_at', { ascending: false }).limit(60),
+        sb.from('stock_movements').select('*, inventory_items(sku, name, unit)').order('created_at', { ascending: false }).limit(40)
+      ]);
+      state.sales = sRes.data || [];
+      state.movements = mvRes.data || [];
+      renderSalesDashboard();
+    }
+
+    async function loadTeam() {
+      const { data } = await sb.from('workshop_members').select('*').order('created_at', { ascending: true });
+      state.team = data || [];
+      renderTeam();
+    }
+
+    function syncOwnerVisibility() {
+      const show = state.member?.role === 'owner' && state.showCosts;
+      document.querySelectorAll('.owner-only').forEach(el => {
+        el.classList.toggle('hidden', !show);
+      });
+      $('btnToggleCost').textContent = state.showCosts ? '👁️ Costos: ON' : '🙈 Costos: OFF';
+    }
+    $('btnToggleCost').onclick = () => {
+      state.showCosts = !state.showCosts;
+      syncOwnerVisibility();
+      renderCart();
+      renderBuilderPreview();
+    };
+
+    // ==================== TABS ====================
+    function switchTab(tab) {
+      state.activeTab = tab;
+      document.querySelectorAll('.tab-view').forEach(v => v.classList.add('hidden'));
+      $('view-' + tab).classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        const active = b.dataset.tab === tab;
+        b.classList.toggle('bg-[var(--accent)]', active);
+        b.classList.toggle('text-[var(--accent-fg)]', active);
+        b.classList.toggle('text-[var(--muted)]', !active);
+      });
+      if (tab === 'sales') loadSalesAndMovements();
+    }
+    document.querySelectorAll('.nav-btn').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+
+    // ==================== POS HOSE BUILDER ====================
+    function crimpFeeForHose(hose) {
+      const c = state.cfg;
+      if (!c || !hose) return 4000;
+      if (hose.dash_size === '12' || hose.dash_size === '16') return Number(c.crimp_12);
+      if (hose.dash_size === '10') return Number(c.crimp_10);
+      if (hose.hose_spec === '4SP') return Number(c.crimp_4sp_08);
+      return Number(c.crimp_r2_small);
+    }
+
+    function matchingFerrule(hose) {
+      if (!hose) return null;
+      return state.items.find(i => i.category === 'ferrula' && i.hose_spec === hose.hose_spec && i.dash_size === hose.dash_size);
+    }
+
+    function renderPosBuilder() {
+      const hoses = state.items.filter(i => i.category === 'manguera');
+      const box = $('hoseBtns');
+      box.innerHTML = '';
+      for (const h of hoses) {
+        const active = h.id === state.selectedHoseId;
+        const is4sp = h.hose_spec === '4SP';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `p-2.5 rounded-xl border text-left transition cursor-pointer ${
+          active
+            ? 'border-[var(--accent)] bg-amber-500/15 ring-1 ring-amber-500/40'
+            : 'surf hover:border-[var(--muted)]'
+        }`;
+        const inch = { '04':'1/4"', '06':'3/8"', '08':'1/2"', '10':'5/8"', '12':'3/4"', '16':'1"' }[h.dash_size] || '';
+        btn.innerHTML = `
+          <div class="flex items-center justify-between gap-1">
+            <span class="font-extrabold text-sm">${esc(inch)} ${esc(h.hose_spec || '')}</span>
+            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded ${is4sp ? 'bg-orange-500/20 text-orange-300' : 'bg-slate-500/20 text-[var(--muted)]'}">${Number(h.stock_qty).toFixed(1)} m</span>
+          </div>
+          <div class="text-[11px] text-[var(--muted)] mt-0.5 font-mono">${clp(h.sale_net)}/m neto</div>
+        `;
+        btn.onclick = () => { state.selectedHoseId = h.id; renderPosBuilder(); };
+        box.appendChild(btn);
+      }
+
+      const hose = state.items.find(i => i.id === state.selectedHoseId);
+      const fer = matchingFerrule(hose);
+
+      if (fer) {
+        const warn4sp = hose.hose_spec === '4SP' ? '<span class="text-orange-400 font-bold"> · 4 RAYAS (NO mezclar con R2)</span>' : '';
+        $('autoFerruleInfo').innerHTML = `${esc(fer.sku)} — ${esc(fer.name)} <span class="text-[var(--muted)]">(${fer.bin_location || ''} · stock ${Number(fer.stock_qty)})</span>${warn4sp}`;
+        $('autoCrimpInfo').textContent = `📏 Ø Prensado: ${fer.crimp_od_mm || hose.crimp_od_mm || 'Verificar tabla'}`;
+        $('crimpBadge').textContent = `Ø ${fer.crimp_od_mm || hose.crimp_od_mm || '—'}`;
+        $('crimpBadge').classList.remove('hidden');
+      } else {
+        $('autoFerruleInfo').textContent = 'Sin férula registrada para esta manguera';
+        $('autoCrimpInfo').textContent = '';
+        $('crimpBadge').classList.add('hidden');
+      }
+
+      // Filter terminals compatible with this hose dash_size
+      const terms = state.items.filter(i => i.category === 'terminal' && (!hose?.dash_size || i.dash_size === hose.dash_size));
+      const opts = `<option value="">— Sin terminal / cliente trae —</option>` + terms.map(t =>
+        `<option value="${t.id}">${esc(t.name)} · ${clp(t.sale_net)} neto · [${esc(t.bin_location || 'Stock')}: ${Number(t.stock_qty)}]</option>`
+      ).join('');
+
+      const prevA = $('endASelect').value, prevB = $('endBSelect').value;
+      $('endASelect').innerHTML = opts;
+      $('endBSelect').innerHTML = opts;
+
+      // Auto-select smart default terminal (e.g. JIC10 for 4SP, JIC matching dash for R2)
+      if (terms.some(t => String(t.id) === prevA)) {
+        $('endASelect').value = prevA;
+      } else if (hose?.hose_spec === '4SP') {
+        const j10 = terms.find(t => t.sku === 'HJIC0810') || terms[0];
+        if (j10) $('endASelect').value = j10.id;
+      } else if (terms[0]) {
+        $('endASelect').value = terms[0].id;
+      }
+
+      if (terms.some(t => String(t.id) === prevB)) {
+        $('endBSelect').value = prevB;
+      } else {
+        $('endBSelect').value = $('endASelect').value;
+      }
+
+      // Spirals
+      const spirals = state.items.filter(i => i.category === 'espiral');
+      $('spiralSelect').innerHTML = spirals.map(s =>
+        `<option value="${s.id}">${esc(s.name)} (${clp(s.sale_net)}/m · ${Number(s.stock_qty)}m)</option>`
+      ).join('');
+      if (hose?.dash_size === '12' || hose?.hose_spec === '4SP') {
+        const sp28 = spirals.find(s => s.sku === 'SPBROLL28');
+        if (sp28) $('spiralSelect').value = sp28.id;
+      }
+
+      renderBuilderPreview();
+    }
+
+    function renderBuilderPreview() {
+      const hose = state.items.find(i => i.id === state.selectedHoseId);
+      if (!hose) return;
+      const rawMeters = Math.max(0.1, (Number($('hoseCm').value) || 0) / 100);
+      const minM = Number(state.cfg?.min_hose_meters || 0.5);
+      const billMeters = Math.max(rawMeters, minM);
+      if (rawMeters < minM) {
+        $('minLenNote').textContent = `Se descuenta ${rawMeters.toFixed(2)} m y se cobra mínimo ${minM.toFixed(2)} m`;
+        $('minLenNote').classList.remove('hidden');
+      } else {
+        $('minLenNote').classList.add('hidden');
+      }
+
+      const fer = matchingFerrule(hose);
+      const fQty = Number($('ferruleQty').value) || 0;
+      const endA = state.items.find(i => String(i.id) === $('endASelect').value);
+      const endB = state.items.find(i => String(i.id) === $('endBSelect').value);
+      $('endAInfo').textContent = endA ? `${endA.sku} · ${endA.notes || ''} · ${endA.bin_location || ''}` : '';
+      $('endBInfo').textContent = endB ? `${endB.sku} · ${endB.notes || ''} · ${endB.bin_location || ''}` : '';
+
+      let net = billMeters * Number(hose.sale_net);
+      let cost = rawMeters * Number(hose.cost_net);
+      if (fer && fQty > 0) { net += fQty * Number(fer.sale_net); cost += fQty * Number(fer.cost_net); }
+      if (endA) { net += Number(endA.sale_net); cost += Number(endA.cost_net); }
+      if (endB) { net += Number(endB.sale_net); cost += Number(endB.cost_net); }
+      if ($('chkSpiral').checked) {
+        const sp = state.items.find(i => String(i.id) === $('spiralSelect').value);
+        if (sp) { net += billMeters * Number(sp.sale_net); cost += rawMeters * Number(sp.cost_net); }
+      }
+      const crimp = crimpFeeForHose(hose);
+      net += crimp;
+
+      const ivaRate = Number(state.cfg?.iva_rate || 0.19);
+      const roundTo = Number(state.cfg?.round_to_clp || 500);
+      const totalIva = Math.round((net * (1 + ivaRate)) / roundTo) * roundTo;
+      const finalNet = Math.round(totalIva / (1 + ivaRate));
+      const profit = finalNet - Math.round(cost);
+
+      $('builderPreviewTotal').textContent = clp(totalIva);
+      $('builderPreviewProfit').textContent = `Ganancia neta: ${clp(profit)} (costo ${clp(cost)})`;
+      syncOwnerVisibility();
+    }
+
+    document.querySelectorAll('.cm-preset').forEach(b => {
+      b.onclick = () => { $('hoseCm').value = b.dataset.cm; renderBuilderPreview(); };
+    });
+    ['hoseCm','ferruleQty','endASelect','endBSelect','spiralSelect'].forEach(id => {
+      $(id).addEventListener('input', renderBuilderPreview);
+      $(id).addEventListener('change', renderBuilderPreview);
+    });
+    $('chkSpiral').onchange = () => {
+      $('spiralSelect').classList.toggle('hidden', !$('chkSpiral').checked);
+      renderBuilderPreview();
+    };
+    $('btnCopyEndA').onclick = () => {
+      $('endBSelect').value = $('endASelect').value;
+      renderBuilderPreview();
+    };
+
+    function addOrMergeCartLine(line) {
+      const existing = state.cart.find(c => c.item_id && c.item_id === line.item_id && c.unit_price_net === line.unit_price_net);
+      if (existing) {
+        existing.qty = Number((existing.qty + line.qty).toFixed(2));
+      } else {
+        state.cart.push({ ...line, key: crypto.randomUUID ? crypto.randomUUID() : String(Math.random()) });
+      }
+    }
+
+    $('btnAddHose').onclick = () => {
+      const hose = state.items.find(i => i.id === state.selectedHoseId);
+      if (!hose) return;
+      const rawMeters = Math.max(0.1, (Number($('hoseCm').value) || 0) / 100);
+      const minM = Number(state.cfg?.min_hose_meters || 0.5);
+      const billMeters = Math.max(rawMeters, minM);
+      const effPricePerM = Math.round((billMeters / rawMeters) * Number(hose.sale_net));
+
+      addOrMergeCartLine({
+        item_id: hose.id, sku: hose.sku, name: `${hose.name} (${Math.round(rawMeters*100)} cm)`,
+        qty: Number(rawMeters.toFixed(2)), unit: 'm',
+        unit_cost_net: Number(hose.cost_net), unit_price_net: effPricePerM
+      });
+
+      const fer = matchingFerrule(hose);
+      const fQty = Number($('ferruleQty').value) || 0;
+      if (fer && fQty > 0) {
+        addOrMergeCartLine({
+          item_id: fer.id, sku: fer.sku, name: fer.name,
+          qty: fQty, unit: fer.unit,
+          unit_cost_net: Number(fer.cost_net), unit_price_net: Number(fer.sale_net)
+        });
+      }
+
+      const endA = state.items.find(i => String(i.id) === $('endASelect').value);
+      const endB = state.items.find(i => String(i.id) === $('endBSelect').value);
+      if (endA) {
+        addOrMergeCartLine({
+          item_id: endA.id, sku: endA.sku, name: endA.name,
+          qty: 1, unit: endA.unit,
+          unit_cost_net: Number(endA.cost_net), unit_price_net: Number(endA.sale_net)
+        });
+      }
+      if (endB) {
+        addOrMergeCartLine({
+          item_id: endB.id, sku: endB.sku, name: endB.name,
+          qty: 1, unit: endB.unit,
+          unit_cost_net: Number(endB.cost_net), unit_price_net: Number(endB.sale_net)
+        });
+      }
+
+      if ($('chkSpiral').checked) {
+        const sp = state.items.find(i => String(i.id) === $('spiralSelect').value);
+        if (sp) {
+          addOrMergeCartLine({
+            item_id: sp.id, sku: sp.sku, name: sp.name,
+            qty: Number(rawMeters.toFixed(2)), unit: 'm',
+            unit_cost_net: Number(sp.cost_net), unit_price_net: Math.round((billMeters / rawMeters) * Number(sp.sale_net))
+          });
+        }
+      }
+
+      // Add automatic crimp fee
+      const curCrimp = Number($('cartCrimpFee').value) || 0;
+      $('cartCrimpFee').value = curCrimp + crimpFeeForHose(hose);
+      renderCart();
+      toast('Manguera armada agregada al pedido');
+    };
+
+    // ==================== LOOSE PARTS ====================
+    function renderLooseResults() {
+      const q = $('looseSearch').value.trim().toLowerCase();
+      const pool = state.items.filter(i => {
+        if (!q) return ['adaptador','acople','oring','espiral'].includes(i.category);
+        return `${i.sku} ${i.name} ${i.category} ${i.bin_location || ''} ${i.notes || ''}`.toLowerCase().includes(q);
+      }).slice(0, 16);
+
+      const box = $('looseResults');
+      box.innerHTML = pool.map(it => `
+        <div class="surf rounded-xl p-2.5 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-xs font-semibold truncate">${esc(it.name)}</div>
+            <div class="text-[11px] text-[var(--muted)] font-mono">${esc(it.sku)} · ${clp(it.sale_net)} neto · Stock: ${Number(it.stock_qty)} ${esc(it.unit)}</div>
+          </div>
+          <button type="button" data-add-id="${it.id}" class="btn-primary px-2.5 py-1.5 text-xs shrink-0 cursor-pointer">+1</button>
+        </div>
+      `).join('') || '<div class="text-xs text-[var(--muted)] col-span-2 py-3 text-center">Sin resultados</div>';
+
+      box.querySelectorAll('[data-add-id]').forEach(b => {
+        b.onclick = () => {
+          const it = state.items.find(x => String(x.id) === b.dataset.addId);
+          if (!it) return;
+          addOrMergeCartLine({
+            item_id: it.id, sku: it.sku, name: it.name,
+            qty: 1, unit: it.unit,
+            unit_cost_net: Number(it.cost_net), unit_price_net: Number(it.sale_net)
+          });
+          renderCart();
+          toast(`Agregado: ${it.sku}`);
+        };
+      });
+    }
+    $('looseSearch').oninput = renderLooseResults;
+
+    $('btnAddCrimpOnly').onclick = () => {
+      const fee = prompt('Tarifa de prensado solo (neto):\n• R2 (1/4" a 1/2"): 5000\n• 1/2" 4SP: 7000\n• 3/4": 15000', String(state.cfg?.crimp_only_r2 || 5000));
+      if (!fee) return;
+      const val = Number(fee);
+      if (!Number.isFinite(val) || val <= 0) return;
+      $('cartCrimpFee').value = (Number($('cartCrimpFee').value) || 0) + val;
+      renderCart();
+    };
+
+    $('btnAddManualLine').onclick = () => {
+      const name = prompt('Descripción del ítem manual (ej. Golilla Dowty 1/2", Aceite, Trabajo extra):');
+      if (!name || !name.trim()) return;
+      const price = Number(prompt('Precio de venta NETO ($):', '2500'));
+      if (!Number.isFinite(price) || price < 0) return;
+      addOrMergeCartLine({
+        item_id: null, sku: 'MANUAL', name: name.trim(),
+        qty: 1, unit: 'un', unit_cost_net: 0, unit_price_net: price
+      });
+      renderCart();
+    };
+
+    // ==================== CART & CHECKOUT ====================
+    function calcCartTotals() {
+      const cfg = state.cfg || { iva_rate: 0.19, frequent_discount_pct: 10, urgency_fee_net: 15000, field_visit_fee_net: 25000, round_to_clp: 500 };
+      let itemsNet = 0, itemsCost = 0;
+      for (const l of state.cart) {
+        itemsNet += Math.round(l.qty * l.unit_price_net);
+        itemsCost += Math.round(l.qty * l.unit_cost_net);
+      }
+      const crimp = Math.max(0, Number($('cartCrimpFee').value) || 0);
+      let extra = 0;
+      if ($('chkUrgency').checked) extra += Number(cfg.urgency_fee_net);
+      if ($('chkField').checked) extra += Number(cfg.field_visit_fee_net);
+      const discPct = $('chkFreqDisc').checked ? Number(cfg.frequent_discount_pct) : 0;
+
+      const subBefore = itemsNet + crimp + extra;
+      const subAfterDisc = Math.round(subBefore * (1 - discPct / 100));
+      const roundTo = Math.max(1, Number(cfg.round_to_clp || 500));
+      const ivaRate = Number(cfg.iva_rate || 0.19);
+      const totalIva = subAfterDisc > 0 ? Math.round((subAfterDisc * (1 + ivaRate)) / roundTo) * roundTo : 0;
+      const finalNet = Math.round(totalIva / (1 + ivaRate));
+      const ivaAmt = totalIva - finalNet;
+      const profitNet = finalNet - itemsCost;
+      return { itemsNet, itemsCost, crimp, extra, discPct, finalNet, ivaAmt, totalIva, profitNet };
+    }
+
+    function renderCart() {
+      const c = state.cfg;
+      if (c) {
+        $('lblDiscPct').textContent = Number(c.frequent_discount_pct);
+        $('lblUrgFee').textContent = Number(c.urgency_fee_net).toLocaleString('es-CL');
+        $('lblFieldFee').textContent = Number(c.field_visit_fee_net).toLocaleString('es-CL');
+      }
+
+      $('cartCount').textContent = `${state.cart.length} línea(s) en el pedido`;
+      const box = $('cartLines');
+      if (!state.cart.length) {
+        box.innerHTML = '<div class="text-center py-6 text-xs text-[var(--muted)]">Agrega una manguera o repuesto para comenzar.</div>';
+      } else {
+        box.innerHTML = state.cart.map((l, idx) => `
+          <div class="surf rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs">
+            <div class="min-w-0 flex-1">
+              <div class="font-semibold truncate">${esc(l.name)}</div>
+              <div class="text-[11px] text-[var(--muted)] font-mono">
+                ${clp(l.unit_price_net)}/${esc(l.unit)} neto → <b class="text-[var(--fg)]">${clp(Math.round(l.qty * l.unit_price_net))}</b>
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <input type="number" step="${l.unit === 'm' ? '0.1' : '1'}" min="0.1" value="${l.qty}" data-cart-qty="${idx}" class="inp !w-16 !py-1 text-center font-mono" />
+              <span class="text-[10px] text-[var(--muted)]">${esc(l.unit)}</span>
+              <button type="button" data-cart-del="${idx}" class="text-red-400 px-1.5 py-1 hover:bg-red-500/10 rounded cursor-pointer">✕</button>
+            </div>
+          </div>
+        `).join('');
+
+        box.querySelectorAll('[data-cart-qty]').forEach(inp => {
+          inp.onchange = () => {
+            const i = Number(inp.dataset.cartQty);
+            const v = Math.max(0.1, Number(inp.value) || 0.1);
+            state.cart[i].qty = v;
+            renderCart();
+          };
+        });
+        box.querySelectorAll('[data-cart-del]').forEach(b => {
+          b.onclick = () => {
+            state.cart.splice(Number(b.dataset.cartDel), 1);
+            if (!state.cart.length) $('cartCrimpFee').value = 0;
+            renderCart();
+          };
+        });
+      }
+
+      const t = calcCartTotals();
+      $('sumNet').textContent = clp(t.finalNet);
+      $('sumIva').textContent = clp(t.ivaAmt);
+      $('sumTotal').textContent = clp(t.totalIva);
+      $('sumCost').textContent = clp(t.itemsCost);
+      $('sumProfit').textContent = `${clp(t.profitNet)} (${t.finalNet > 0 ? Math.round((t.profitNet/t.finalNet)*100) : 0}%)`;
+      $('btnCheckout').disabled = state.cart.length === 0 && t.crimp === 0 && t.extra === 0;
+      syncOwnerVisibility();
+    }
+
+    ['cartCrimpFee','chkFreqDisc','chkUrgency','chkField'].forEach(id => {
+      $(id).addEventListener('input', renderCart);
+      $(id).addEventListener('change', renderCart);
+    });
+    $('btnClearCart').onclick = () => {
+      state.cart = [];
+      $('cartCrimpFee').value = 0;
+      $('chkFreqDisc').checked = false;
+      $('chkUrgency').checked = false;
+      $('chkField').checked = false;
+      renderCart();
+    };
+
+    function buildReceiptText(saleNum, cust, machine, items, totals) {
+      const lines = [
+        `🔧 *HIDRÁULICA ROBUR — Loncoche*`,
+        `Comprobante: *${saleNum}*`,
+        `Cliente: ${cust || 'Cliente Mesón'}${machine ? ` (${machine})` : ''}`,
+        `--------------------------------`
+      ];
+      for (const l of items) {
+        lines.push(`• ${l.qty} ${l.unit} × ${l.name} — ${clp(Math.round(l.qty * l.unit_price_net))} neto`);
+      }
+      if (totals.crimp > 0) lines.push(`• Prensado y armado — ${clp(totals.crimp)} neto`);
+      if (totals.extra > 0) lines.push(`• Servicio adicional — ${clp(totals.extra)} neto`);
+      if (totals.discPct > 0) lines.push(`• Descuento cliente frecuente: -${totals.discPct}%`);
+      lines.push(`--------------------------------`);
+      lines.push(`Subtotal Neto: ${clp(totals.finalNet)}`);
+      lines.push(`IVA (19%): ${clp(totals.ivaAmt)}`);
+      lines.push(`*TOTAL A PAGAR: ${clp(totals.totalIva)}*`);
+      lines.push(`¡Gracias por preferir Hidráulica Robur!`);
+      return lines.join('\n');
+    }
+
+    $('btnCheckout').onclick = async () => {
+      const t = calcCartTotals();
+      if (t.totalIva <= 0) return;
+      $('btnCheckout').disabled = true;
+      $('btnCheckout').textContent = 'Registrando...';
+      try {
+        const payloadItems = state.cart.map(l => ({
+          item_id: l.item_id,
+          qty: l.qty,
+          unit: l.unit,
+          unit_price_net: l.unit_price_net,
+          custom_name: l.item_id ? null : l.name
+        }));
+        const { data, error } = await sb.rpc('register_sale', {
+          p_customer_name: $('custName').value.trim() || 'Cliente Mesón',
+          p_customer_phone: $('custPhone').value.trim() || null,
+          p_machine_ref: $('custMachine').value.trim() || null,
+          p_payment_method: $('payMethod').value,
+          p_doc_type: $('docType').value,
+          p_discount_pct: t.discPct,
+          p_crimp_fee_net: t.crimp,
+          p_extra_service_net: t.extra,
+          p_notes: null,
+          p_items: payloadItems
+        });
+        if (error) throw error;
+
+        const txt = buildReceiptText(
+          data.sale_number,
+          $('custName').value.trim(),
+          $('custMachine').value.trim(),
+          state.cart,
+          { ...t, finalNet: data.subtotal_net, ivaAmt: data.iva_amount, totalIva: data.total_iva }
+        );
+        $('receiptText').textContent = txt;
+        const phone = $('custPhone').value.replace(/\D/g, '');
+        $('btnShareWa').href = `https://wa.me/${phone}?text=${encodeURIComponent(txt)}`;
+        openModal('modalReceipt');
+
+        // Clear cart & reload live stock
+        state.cart = [];
+        $('cartCrimpFee').value = 0;
+        $('chkFreqDisc').checked = false;
+        $('chkUrgency').checked = false;
+        $('chkField').checked = false;
+        $('custName').value = '';
+        $('custPhone').value = '';
+        $('custMachine').value = '';
+        await loadAllData();
+        toast(`Venta ${data.sale_number} registrada · Stock descontado`);
+      } catch (err) {
+        toast(err.message || 'No se pudo registrar la venta', 'err');
+      } finally {
+        $('btnCheckout').disabled = false;
+        $('btnCheckout').textContent = '✅ Registrar Venta y Descontar Stock';
+      }
+    };
+
+    $('btnCopyReceipt').onclick = async () => {
+      await navigator.clipboard.writeText($('receiptText').textContent);
+      toast('Comprobante copiado');
+    };
+
+    // ==================== STOCK MANAGEMENT ====================
+    const STOCK_CATS = [
+      ['Todos','Todos'], ['manguera','Mangueras'], ['ferrula','Férulas'], ['terminal','Terminales'],
+      ['adaptador','Adaptadores'], ['acople','Acoples'], ['oring','O-Rings'], ['espiral','Espirales'], ['LOW','⚠️ Stock Bajo']
+    ];
+
+    function renderStockCats() {
+      const bar = $('stockCatBar');
+      bar.innerHTML = STOCK_CATS.map(([k, lbl]) => `
+        <button type="button" data-sc="${k}" class="px-2.5 py-1 rounded-full border shrink-0 cursor-pointer ${
+          state.stockCat === k ? 'bg-[var(--accent)] text-[var(--accent-fg)] border-[var(--accent)] font-bold' : 'surf text-[var(--muted)]'
+        }">${lbl}</button>
+      `).join('');
+      bar.querySelectorAll('[data-sc]').forEach(b => {
+        b.onclick = () => { state.stockCat = b.dataset.sc; renderStockCats(); renderStockTable(); };
+      });
+    }
+
+    function renderStockTable() {
+      const q = $('stockSearch').value.trim().toLowerCase();
+      const filtered = state.items.filter(it => {
+        if (state.stockCat === 'LOW' && Number(it.stock_qty) > Number(it.min_stock)) return false;
+        if (state.stockCat !== 'Todos' && state.stockCat !== 'LOW' && it.category !== state.stockCat) return false;
+        if (q && !`${it.sku} ${it.name} ${it.bin_location || ''} ${it.thread_norm || ''} ${it.notes || ''}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const lowCount = state.items.filter(i => Number(i.stock_qty) <= Number(i.min_stock)).length;
+      const totalCost = state.items.reduce((a, i) => a + Number(i.stock_qty) * Number(i.cost_net), 0);
+      $('stockSummaryLine').textContent = `${state.items.length} productos activos · ${lowCount} con stock bajo` +
+        (state.member?.role === 'owner' ? ` · Valor neto inventario: ${clp(totalCost)}` : '');
+
+      const tbody = $('stockTableBody');
+      tbody.innerHTML = filtered.map(it => {
+        const isLow = Number(it.stock_qty) <= Number(it.min_stock);
+        const saleIva = Math.round(Number(it.sale_net) * (1 + Number(state.cfg?.iva_rate || 0.19)));
+        return `
+          <tr class="hover:bg-[var(--surface)]/60">
+            <td class="px-3 py-2.5">
+              <div class="font-semibold">${esc(it.name)}</div>
+              <div class="text-[11px] text-[var(--muted)] font-mono">${esc(it.sku)} · ${esc(it.category)}${it.crimp_od_mm ? ` · Ø ${esc(it.crimp_od_mm)}` : ''}</div>
+            </td>
+            <td class="px-3 py-2.5 text-[var(--muted)]">${esc(it.bin_location || '—')}</td>
+            <td class="px-3 py-2.5 text-right font-mono font-bold ${isLow ? 'text-red-400' : 'text-emerald-400'}">
+              ${Number(it.stock_qty)} ${esc(it.unit)}
+              ${isLow ? '<div class="text-[10px] font-normal">⚠️ Reponer</div>' : ''}
+            </td>
+            <td class="px-3 py-2.5 text-right font-mono owner-only">${clp(it.cost_net)}</td>
+            <td class="px-3 py-2.5 text-right font-mono font-semibold">${clp(it.sale_net)}</td>
+            <td class="px-3 py-2.5 text-right font-mono text-amber-400 font-bold">${clp(saleIva)}</td>
+            <td class="px-3 py-2.5 text-right whitespace-nowrap space-x-1">
+              <button data-adj="${it.id}" class="btn-ghost px-2 py-1 text-[11px] cursor-pointer">± Stock</button>
+              <button data-edit="${it.id}" class="btn-ghost px-2 py-1 text-[11px] cursor-pointer">Editar</button>
+            </td>
+          </tr>
+        `;
+      }).join('') || '<tr><td colspan="7" class="text-center py-6 text-[var(--muted)]">Sin productos encontrados</td></tr>';
+
+      tbody.querySelectorAll('[data-adj]').forEach(b => b.onclick = () => openAdjustModal(Number(b.dataset.adj)));
+      tbody.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openProductModal(Number(b.dataset.edit)));
+      syncOwnerVisibility();
+    }
+    $('stockSearch').oninput = renderStockTable;
+
+    function openAdjustModal(itemId) {
+      const it = state.items.find(i => i.id === itemId);
+      if (!it) return;
+      $('adjItemId').value = it.id;
+      $('adjItemTitle').textContent = `${it.sku} — ${it.name} (Stock actual: ${Number(it.stock_qty)} ${it.unit})`;
+      $('adjUnit').textContent = it.unit;
+      $('adjQty').value = '';
+      $('adjNewCost').value = '';
+      $('adjReason').value = '';
+      openModal('modalStock');
+      syncOwnerVisibility();
+    }
+
+    $('adjForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const itemId = Number($('adjItemId').value);
+      const qty = Number($('adjQty').value);
+      const delta = $('adjDir').value === 'add' ? qty : -qty;
+      const newCost = $('adjNewCost').value ? Number($('adjNewCost').value) : null;
+      const reason = $('adjReason').value.trim() || ($('adjDir').value === 'add' ? 'Ingreso manual de stock' : 'Ajuste / merma manual');
+      try {
+        const { error } = await sb.rpc('adjust_stock', {
+          p_item_id: itemId,
+          p_qty_delta: delta,
+          p_reason: reason,
+          p_new_cost_net: newCost
+        });
+        if (error) throw error;
+        closeModal('modalStock');
+        await loadAllData();
+        toast('Stock actualizado correctamente');
+      } catch (err) {
+        toast(err.message || 'Error al ajustar stock', 'err');
+      }
+    };
+
+    function openProductModal(itemId = null) {
+      const it = itemId ? state.items.find(i => i.id === itemId) : null;
+      $('prodModalTitle').textContent = it ? `✏️ Editar ${it.sku}` : '➕ Nuevo Producto en Inventario';
+      $('pId').value = it ? it.id : '';
+      $('pSku').value = it ? it.sku : '';
+      $('pCat').value = it ? it.category : 'terminal';
+      $('pName').value = it ? it.name : '';
+      $('pHoseSpec').value = it?.hose_spec || '';
+      $('pDash').value = it?.dash_size || '';
+      $('pNorm').value = it?.thread_norm || '';
+      $('pUnit').value = it ? it.unit : 'un';
+      $('pStock').value = it ? Number(it.stock_qty) : 0;
+      $('pStock').disabled = !!it; // Use ± Stock for existing items so movements stay audited
+      $('pMinStock').value = it ? Number(it.min_stock) : 4;
+      $('pCost').value = it ? Number(it.cost_net) : 0;
+      $('pSale').value = it ? Number(it.sale_net) : 0;
+      $('pBin').value = it?.bin_location || '';
+      $('pCrimpOd').value = it?.crimp_od_mm || '';
+      $('pNotes').value = it?.notes || '';
+      openModal('modalProduct');
+    }
+    $('btnNewProduct').onclick = () => openProductModal(null);
+
+    $('prodForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const id = $('pId').value ? Number($('pId').value) : null;
+      const row = {
+        sku: $('pSku').value.trim().toUpperCase(),
+        category: $('pCat').value,
+        name: $('pName').value.trim(),
+        hose_spec: $('pHoseSpec').value || null,
+        dash_size: $('pDash').value || null,
+        thread_norm: $('pNorm').value || null,
+        unit: $('pUnit').value,
+        min_stock: Number($('pMinStock').value) || 0,
+        cost_net: Number($('pCost').value) || 0,
+        sale_net: Number($('pSale').value) || 0,
+        bin_location: $('pBin').value.trim() || null,
+        crimp_od_mm: $('pCrimpOd').value.trim() || null,
+        notes: $('pNotes').value.trim() || null,
+        updated_at: new Date().toISOString()
+      };
+      try {
+        if (id) {
+          const { error } = await sb.from('inventory_items').update(row).eq('id', id);
+          if (error) throw error;
+          toast('Producto actualizado');
+        } else {
+          row.stock_qty = Number($('pStock').value) || 0;
+          row.supplier = 'Manual';
+          const { data, error } = await sb.from('inventory_items').insert(row).select('id').single();
+          if (error) throw error;
+          if (row.stock_qty > 0) {
+            await sb.from('stock_movements').insert({
+              item_id: data.id, movement_type: 'entrada', qty_delta: row.stock_qty,
+              qty_after: row.stock_qty, unit_cost_net: row.cost_net,
+              reason: 'Alta manual de producto', created_by: state.user.id
+            });
+          }
+          toast('Producto agregado al inventario');
+        }
+        closeModal('modalProduct');
+        await loadAllData();
+      } catch (err) {
+        toast(err.message || 'Error guardando producto', 'err');
+      }
+    };
+
+    // ==================== SALES & ANALYTICS ====================
+    function renderSalesDashboard() {
+      const now = new Date();
+      const todayStr = now.toISOString().slice(0, 10);
+      const monthStr = now.toISOString().slice(0, 7);
+      const valid = state.sales.filter(s => s.status === 'completada');
+
+      const todaySales = valid.filter(s => s.created_at.slice(0, 10) === todayStr);
+      const monthSales = valid.filter(s => s.created_at.slice(0, 7) === monthStr);
+
+      const tRev = todaySales.reduce((a, s) => a + Number(s.total_iva), 0);
+      const tNet = todaySales.reduce((a, s) => a + Number(s.subtotal_net), 0);
+      const tProf = todaySales.reduce((a, s) => a + Number(s.profit_net), 0);
+      const mRev = monthSales.reduce((a, s) => a + Number(s.total_iva), 0);
+      const mProf = monthSales.reduce((a, s) => a + Number(s.profit_net), 0);
+
+      const lowItems = state.items.filter(i => Number(i.stock_qty) <= Number(i.min_stock)).length;
+      const invVal = state.items.reduce((a, i) => a + Number(i.stock_qty) * Number(i.cost_net), 0);
+
+      $('kpiTodaySales').textContent = clp(tRev);
+      $('kpiTodayCount').textContent = `${todaySales.length} venta(s)`;
+      $('kpiTodayProfit').textContent = clp(tProf);
+      $('kpiTodayMargin').textContent = tNet > 0 ? `Margen neto ${Math.round((tProf/tNet)*100)}%` : 'Sin ventas hoy';
+      $('kpiMonthSales').textContent = clp(mRev);
+      $('kpiMonthProfit').textContent = `Ganancia neta: ${clp(mProf)}`;
+      $('kpiLowStock').textContent = `${lowItems} ítems`;
+      $('kpiInvValue').textContent = `Inv. neto: ${clp(invVal)}`;
+
+      const list = $('salesList');
+      list.innerHTML = state.sales.map(s => {
+        const dt = new Date(s.created_at).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' });
+        const canceled = s.status === 'anulada';
+        const itemsHtml = (s.sale_items || []).map(li =>
+          `<div class="text-[11px] text-[var(--muted)]">• ${Number(li.qty)} ${esc(li.unit)} × ${esc(li.item_name)} (${clp(li.line_total_net)} neto)</div>`
+        ).join('');
+        return `
+          <div class="surf rounded-xl p-3 space-y-1.5 ${canceled ? 'opacity-50' : ''}">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="font-mono font-bold text-xs text-amber-400">${esc(s.sale_number)}</span>
+                <span class="text-xs font-semibold">${esc(s.customer_name)}</span>
+                ${s.machine_ref ? `<span class="text-[11px] text-[var(--muted)]">(${esc(s.machine_ref)})</span>` : ''}
+                ${canceled ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-red-500/20 text-red-400 font-bold">ANULADA</span>' : ''}
+              </div>
+              <div class="text-right">
+                <span class="font-mono font-black text-sm">${clp(s.total_iva)}</span>
+                <span class="owner-only text-[11px] font-mono text-emerald-400 ml-1.5">(+${clp(s.profit_net)})</span>
+              </div>
+            </div>
+            <div class="text-[11px] text-[var(--muted)]">${dt} · Atendió: <b>${esc(s.seller_name)}</b> · ${esc(s.payment_method)} · ${esc(s.doc_type)}</div>
+            <div class="pl-1">${itemsHtml}</div>
+            ${!canceled ? `
+              <div class="pt-1 flex justify-end gap-2">
+                <button data-cancel-sale="${s.id}" class="text-[11px] text-red-400 hover:underline cursor-pointer">Anular y devolver stock</button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('') || '<div class="text-xs text-[var(--muted)] py-6 text-center">Todavía no hay ventas registradas.</div>';
+
+      list.querySelectorAll('[data-cancel-sale]').forEach(b => {
+        b.onclick = async () => {
+          const reason = prompt('Motivo de anulación (devolverá todo el stock automáticamente):', 'Error de registro');
+          if (reason === null) return;
+          try {
+            const { error } = await sb.rpc('cancel_sale', { p_sale_id: Number(b.dataset.cancelSale), p_reason: reason });
+            if (error) throw error;
+            await loadAllData();
+            toast('Venta anulada y stock restaurado');
+          } catch (err) {
+            toast(err.message || 'Error al anular', 'err');
+          }
+        };
+      });
+
+      $('movementsList').innerHTML = state.movements.map(m => {
+        const dt = new Date(m.created_at).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' });
+        const pos = Number(m.qty_delta) >= 0;
+        return `
+          <div class="surf rounded-lg p-2 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="font-semibold truncate">${esc(m.inventory_items?.sku || '')} ${esc(m.inventory_items?.name || '')}</div>
+              <div class="text-[10px] text-[var(--muted)]">${dt} · ${esc(m.reason || m.movement_type)}</div>
+            </div>
+            <div class="text-right font-mono shrink-0">
+              <div class="font-bold ${pos ? 'text-emerald-400' : 'text-amber-400'}">${pos ? '+' : ''}${Number(m.qty_delta)} ${esc(m.inventory_items?.unit || '')}</div>
+              <div class="text-[10px] text-[var(--muted)]">Queda: ${Number(m.qty_after)}</div>
+            </div>
+          </div>
+        `;
+      }).join('') || '<div class="text-[var(--muted)] text-center py-4">Sin movimientos</div>';
+
+      syncOwnerVisibility();
+    }
+    $('btnRefreshSales').onclick = loadSalesAndMovements;
+
+    // ==================== CONFIG & TEAM ====================
+    function fillConfigForm() {
+      const c = state.cfg;
+      if (!c) return;
+      $('cfgCrimpR2').value = Number(c.crimp_r2_small);
+      $('cfgCrimp4sp').value = Number(c.crimp_4sp_08);
+      $('cfgCrimp10').value = Number(c.crimp_10);
+      $('cfgCrimp12').value = Number(c.crimp_12);
+      $('cfgCrimpOnlyR2').value = Number(c.crimp_only_r2);
+      $('cfgCrimpOnly4sp').value = Number(c.crimp_only_4sp);
+      $('cfgMinHose').value = Number(c.min_hose_meters);
+      $('cfgDiscPct').value = Number(c.frequent_discount_pct);
+      $('cfgUrgency').value = Number(c.urgency_fee_net);
+      $('cfgField').value = Number(c.field_visit_fee_net);
+
+      const isOwner = state.member?.role === 'owner';
+      $('btnSaveConfig').disabled = !isOwner;
+      if (!isOwner) $('btnSaveConfig').textContent = 'Solo el Dueño puede editar tarifas';
+    }
+
+    $('configForm').onsubmit = async (e) => {
+      e.preventDefault();
+      if (state.member?.role !== 'owner') return;
+      try {
+        const { error } = await sb.from('pricing_config').update({
+          crimp_r2_small: Number($('cfgCrimpR2').value),
+          crimp_4sp_08: Number($('cfgCrimp4sp').value),
+          crimp_10: Number($('cfgCrimp10').value),
+          crimp_12: Number($('cfgCrimp12').value),
+          crimp_only_r2: Number($('cfgCrimpOnlyR2').value),
+          crimp_only_4sp: Number($('cfgCrimpOnly4sp').value),
+          min_hose_meters: Number($('cfgMinHose').value),
+          frequent_discount_pct: Number($('cfgDiscPct').value),
+          urgency_fee_net: Number($('cfgUrgency').value),
+          field_visit_fee_net: Number($('cfgField').value),
+          updated_at: new Date().toISOString()
+        }).eq('id', state.cfg.id);
+        if (error) throw error;
+        await loadAllData();
+        toast('Tarifas guardadas en Supabase');
+      } catch (err) {
+        toast(err.message || 'Error guardando tarifas', 'err');
+      }
+    };
+
+    function renderTeam() {
+      const box = $('teamList');
+      if (state.member?.role !== 'owner') {
+        box.innerHTML = '<div class="text-[var(--muted)]">Solo el Dueño puede administrar usuarios del taller.</div>';
+        return;
+      }
+      box.innerHTML = state.team.map(m => `
+        <div class="surf rounded-xl p-2.5 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="font-semibold truncate">${esc(m.display_name)} <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono">${esc(m.role)}</span></div>
+            <div class="text-[11px] text-[var(--muted)] truncate">${esc(m.email)}</div>
+          </div>
+          ${m.user_id !== state.user.id ? `
+            <div class="flex gap-1 shrink-0">
+              <button data-role-uid="${m.user_id}" data-next-role="${m.role==='owner'?'staff':'owner'}" class="btn-ghost px-2 py-1 text-[11px] cursor-pointer">${m.role==='owner'?'A Vendedor':'A Dueño'}</button>
+              <button data-act-uid="${m.user_id}" data-next-act="${!m.active}" class="btn-ghost px-2 py-1 text-[11px] ${m.active?'text-red-400':'text-emerald-400'} cursor-pointer">${m.active?'Desactivar':'Activar'}</button>
+            </div>
+          ` : '<span class="text-[11px] text-[var(--muted)]">Tú</span>'}
+        </div>
+      `).join('');
+
+      box.querySelectorAll('[data-role-uid]').forEach(b => {
+        b.onclick = async () => {
+          await sb.from('workshop_members').update({ role: b.dataset.nextRole }).eq('user_id', b.dataset.roleUid);
+          await loadTeam();
+          toast('Rol actualizado');
+        };
+      });
+      box.querySelectorAll('[data-act-uid]').forEach(b => {
+        b.onclick = async () => {
+          await sb.from('workshop_members').update({ active: b.dataset.nextAct === 'true' }).eq('user_id', b.dataset.actUid);
+          await loadTeam();
+          toast('Estado de usuario actualizado');
+        };
+      });
+    }
+
+    // ==================== BOOT ====================
+    async function handleSession(session) {
+      if (session?.user) {
+        state.user = session.user;
+        $('authScreen').classList.add('hidden');
+        $('appShell').classList.remove('hidden');
+        switchTab(state.activeTab);
+        try {
+          await loadAllData();
+        } catch (err) {
+          toast(err.message || 'Error cargando datos', 'err');
+        }
+      } else {
+        state.user = null;
+        $('appShell').classList.add('hidden');
+        $('authScreen').classList.remove('hidden');
+      }
+    }
+
+    sb.auth.onAuthStateChange((_ev, session) => { handleSession(session); });
+    sb.auth.getSession().then(({ data }) => handleSession(data.session));
+  </script>
+</body>
+</html>
