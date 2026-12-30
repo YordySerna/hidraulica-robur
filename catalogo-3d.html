@@ -1,0 +1,1475 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Catálogo 3D Pro — Recepción Hidráulica Robur</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #0f1117;
+      --card: #181b23;
+      --sidebar: #13161d;
+      --foreground: #f3f4f6;
+      --muted-foreground: #9ca3af;
+      --placeholder: #6b7280;
+      --border: #2a2f3d;
+      --primary: #f59e0b;
+      --primary-foreground: #111827;
+      --success: #22c55e;
+    }
+    html.light {
+      --background: #f3f4f6;
+      --card: #ffffff;
+      --sidebar: #f8fafc;
+      --foreground: #111827;
+      --muted-foreground: #4b5563;
+      --placeholder: #9ca3af;
+      --border: #e5e7eb;
+      --primary: #d97706;
+      --primary-foreground: #ffffff;
+      --success: #16a34a;
+    }
+    canvas { touch-action: none; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-7xl mx-auto p-3 sm:p-4 space-y-3">
+
+    <!-- Header + Progress -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4 space-y-2.5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h1 class="text-base sm:text-lg font-semibold leading-tight">Catálogo 3D Pro — Recepción de Conectores y Férulas</h1>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">33 Oleoflex (#14050) + 2 Hydroflex (#974) + 2 Stock previo · Todo en 0 para revisar desde cero</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="progText" class="text-xs font-mono font-semibold px-2.5 py-1 rounded-lg bg-[var(--sidebar)] border border-[var(--border)]">0 / 37 revisados</span>
+          <button id="btnReset" class="text-xs px-2.5 py-1 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">Limpiar checks</button>
+          <button id="btnTheme" class="text-xs px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--sidebar)] text-[var(--foreground)] cursor-pointer" title="Cambiar tema claro/oscuro">☀️</button>
+        </div>
+      </div>
+      <div class="w-full h-2 rounded-full bg-[var(--sidebar)] overflow-hidden border border-[var(--border)]">
+        <div id="progBar" class="h-full bg-[var(--success)] transition-all duration-300" style="width:0%"></div>
+      </div>
+      <div class="flex flex-col sm:flex-row gap-2">
+        <input id="searchBox" type="text" placeholder="Buscar por medida (22 mm, 27 mm, 1/2, G 1/2, U 3/4), código o tipo..."
+          class="w-full sm:w-80 px-3 py-1.5 text-xs rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder:text-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]" />
+        <div id="catBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 text-xs"></div>
+      </div>
+    </div>
+
+    <!-- Master / Detail -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+
+      <!-- Left: Checklist -->
+      <div id="listPane" class="lg:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+        <div class="flex items-center justify-between px-3 py-2 border-b border-[var(--border)] bg-[var(--sidebar)] text-xs">
+          <span id="listCount" class="font-medium text-[var(--muted-foreground)]">37 artículos</span>
+          <div class="flex gap-1.5">
+            <button data-st="all" class="st-btn px-2 py-0.5 rounded border cursor-pointer">Todos</button>
+            <button data-st="todo" class="st-btn px-2 py-0.5 rounded border cursor-pointer">Faltan</button>
+            <button data-st="done" class="st-btn px-2 py-0.5 rounded border cursor-pointer">Listos</button>
+          </div>
+        </div>
+        <div id="itemList" class="divide-y divide-[var(--border)] lg:max-h-[680px] lg:overflow-y-auto"></div>
+      </div>
+
+      <!-- Right: Pro 3D Viewer + Caliper Guide -->
+      <div id="detailPane" class="hidden lg:block lg:col-span-7 space-y-3">
+        <button id="btnBackMobile" class="lg:hidden flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] cursor-pointer">
+          ← Volver a la lista
+        </button>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+          <!-- Title + Check -->
+          <div class="flex flex-wrap items-start justify-between gap-2 p-3 border-b border-[var(--border)]">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span id="dBadge" class="text-xs font-mono px-2 py-0.5 rounded bg-[var(--sidebar)] border border-[var(--border)]"></span>
+                <span id="dQty" class="text-xs font-semibold px-2 py-0.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)]"></span>
+                <span id="dBin" class="text-xs px-2 py-0.5 rounded border border-[var(--border)] text-[var(--muted-foreground)]"></span>
+              </div>
+              <h2 id="dName" class="text-sm sm:text-base font-semibold mt-1"></h2>
+              <p id="dSub" class="text-xs text-[var(--muted-foreground)]"></p>
+            </div>
+            <button id="btnToggleCheck" class="px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer shrink-0 transition"></button>
+          </div>
+
+          <!-- 3D Toolbar -->
+          <div class="flex flex-wrap items-center justify-between gap-1.5 px-3 py-2 border-b border-[var(--border)] bg-[var(--sidebar)] text-xs">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button data-cam="iso" class="cam-btn px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)] cursor-pointer">3D</button>
+              <button data-cam="inside" class="cam-btn px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)] cursor-pointer font-medium">🔍 Por dentro</button>
+              <button data-cam="side" class="cam-btn px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)] cursor-pointer">Perfil</button>
+              <button id="btnCut" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)] cursor-pointer font-medium">🔪 Corte 3D</button>
+              <button id="btnDims" class="px-2 py-1 rounded border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">📏 Cotas</button>
+              <button id="btnSpin" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)] cursor-pointer">↻</button>
+            </div>
+            <div class="flex items-center gap-1">
+              <button id="btnPrev" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)] cursor-pointer" title="Anterior">◀</button>
+              <button id="btnNext" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)] cursor-pointer" title="Siguiente">▶</button>
+              <button id="btnZIn" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)] cursor-pointer">+</button>
+              <button id="btnZOut" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)] cursor-pointer">−</button>
+            </div>
+          </div>
+
+          <!-- 3D Viewport -->
+          <div class="relative w-full" style="height: 360px;">
+            <canvas id="cv3d" class="w-full h-full block"></canvas>
+            <div id="seatHint" class="absolute bottom-2 left-2 right-2 sm:right-auto px-2.5 py-1 rounded-md text-xs font-medium border border-[var(--border)] bg-[var(--card)]/90 backdrop-blur-sm pointer-events-none"></div>
+          </div>
+        </div>
+
+        <!-- Caliper Specs -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-1 border-b border-[var(--border)] pb-1.5">
+            <span class="text-xs font-semibold">📏 Dónde poner tu pie de metro para identificarlo al 100%</span>
+            <span id="dCap" class="text-xs font-mono text-[var(--muted-foreground)]"></span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            <div class="p-2 rounded-lg bg-[var(--sidebar)] border border-[var(--border)]">
+              <div class="text-[var(--muted-foreground)]">Rosca / Norma</div>
+              <div id="mThread" class="font-semibold font-mono mt-0.5"></div>
+            </div>
+            <div class="p-2 rounded-lg bg-[var(--sidebar)] border border-[var(--border)]">
+              <div class="text-[var(--muted-foreground)]" id="mDiaLabel">Ø Rosca (mm)</div>
+              <div id="mDia" class="font-semibold font-mono mt-0.5 text-[var(--primary)]"></div>
+            </div>
+            <div class="p-2 rounded-lg bg-[var(--sidebar)] border border-[var(--border)]">
+              <div class="text-[var(--muted-foreground)]" id="mHexLabel">Tuerca Hex / Ext.</div>
+              <div id="mHex" class="font-semibold font-mono mt-0.5"></div>
+            </div>
+            <div class="p-2 rounded-lg bg-[var(--sidebar)] border border-[var(--border)]">
+              <div class="text-[var(--muted-foreground)]" id="mBarbLabel">Espiga (Manguera)</div>
+              <div id="mBarb" class="font-semibold font-mono mt-0.5"></div>
+            </div>
+          </div>
+          <div class="p-2.5 rounded-lg bg-[var(--sidebar)] border border-[var(--border)] text-xs space-y-1">
+            <div><span class="font-semibold">Señal clave:</span> <span id="mCue" class="text-[var(--muted-foreground)]"></span></div>
+            <div><span class="font-semibold">Para qué se usa:</span> <span id="mUse" class="text-[var(--muted-foreground)]"></span></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    // 37 Verified Items — ALL UNCHECKED AT START (0 / 37)
+    const ITEMS = [
+      // === FÉRULAS (5) ===
+      {
+        id:'OL-35', cat:'Férulas', src:'Oleoflex #35', code:'HFC0104', qty:16, bin:'Casillero 15',
+        name:'Férula DIN R2 (2SN) 1/4" Sin Pelar', sub:'La férula más chica de Oleoflex (pared lisa afuera)',
+        shape:'ferrule', ferType:'2sn', sizeScale:0.68,
+        thread:'DIN R2 / 2SN (-04)', diaLabel:'Ø Interior', dia:'~15,0 mm', hexLabel:'Ø Exterior', hex:'~21,5 mm', barbLabel:'Largo aprox.', barb:'~27 mm',
+        cap:'Sin tapón (lisa)', cue:'Pared delgada y lisa por fuera (sin 4 rayas). Entra la manguera 1/4" R2 sin pelar.', use:'Prensado de manguera 1/4" R2AT (2SN).'
+      },
+      {
+        id:'HF-1', cat:'Férulas', src:'Hydroflex #1', code:'03310-06', qty:40, bin:'Casillero 15',
+        name:'Férula DIN R2 (2SN) 3/8" Sin Pelar', sub:'Marcada "03310-06" en el acero · bolsa Hydroflex',
+        shape:'ferrule', ferType:'2sn', sizeScale:0.80,
+        thread:'DIN 3310 / 2SN (-06)', diaLabel:'Ø Interior', dia:'~19,0 mm', hexLabel:'Ø Exterior', hex:'~25,5 mm', barbLabel:'Largo aprox.', barb:'~30 mm',
+        cap:'Grabado: 03310-06', cue:'Dice 03310-06 grabado al costado. Entra tu manguera 3/8" R2 sin pelar.', use:'Prensado de manguera 3/8" R2AT (2SN).'
+      },
+      {
+        id:'OL-33', cat:'Férulas', src:'Oleoflex #33', code:'HFC0108', qty:40, bin:'Casillero 16',
+        name:'Férula DIN R2 (2SN) 1/2" Sin Pelar', sub:'Lisa afuera · ~30 mm exterior (NO mezclar con 4SP)',
+        shape:'ferrule', ferType:'2sn', sizeScale:0.93,
+        thread:'DIN R2 / 2SN (-08)', diaLabel:'Ø Interior', dia:'~22,5 mm', hexLabel:'Ø Exterior', hex:'~30,0 mm', barbLabel:'Largo aprox.', barb:'~34 mm',
+        cap:'Lisa (sin 4 rayas)', cue:'Mide ~30 mm por fuera (más chica que la 4SP). SOLO usar en manguera 1/2" R2AT.', use:'Prensado de manguera 1/2" R2AT (2SN).'
+      },
+      {
+        id:'OL-34', cat:'Férulas', src:'Oleoflex #34', code:'HFC0112', qty:20, bin:'Casillero 16',
+        name:'Férula DIN R2 (2SN) 3/4" Sin Pelar', sub:'La férula más grande (~37,5 mm exterior)',
+        shape:'ferrule', ferType:'2sn', sizeScale:1.14,
+        thread:'DIN R2 / 2SN (-12)', diaLabel:'Ø Interior', dia:'~29,5 mm', hexLabel:'Ø Exterior', hex:'~37,5 mm', barbLabel:'Largo aprox.', barb:'~41 mm',
+        cap:'Lisa (la más grande)', cue:'Mide ~37,5 mm por fuera en tu pie de metro. Entra la manguera 3/4" R2 sin pelar.', use:'Prensado de manguera 3/4" R2AT (2SN).'
+      },
+      {
+        id:'PR-1', cat:'Férulas', src:'Retiradas aparte', code:'4SP-08 NS', qty:40, bin:'Casillero 16',
+        name:'Férula 1/2" 4SP Sin Pelar (4 rayas)', sub:'4 líneas paralelas afuera · pared gruesa ~33,5 mm',
+        shape:'ferrule', ferType:'4sp', sizeScale:1.02,
+        thread:'4SP No-Skive (-08)', diaLabel:'Ø Interior', dia:'~25,0 mm', hexLabel:'Ø Exterior', hex:'~33,5 mm', barbLabel:'Largo aprox.', barb:'~39 mm',
+        cap:'4 rayas paralelas', cue:'Tiene 4 rayas paralelas por fuera y tu manguera 1/2" 4SP entra completa hasta el fondo.', use:'EXCLUSIVA para tu rollo de 1/2" 4SP (garras forestales / 415 bar).'
+      },
+
+      // === JIC HEMBRA (11) ===
+      {
+        id:'OL-32', cat:'JIC', src:'Oleoflex #32', code:'HJIC0404', qty:6, bin:'Casillero 1',
+        name:'Terminal Hembra JIC 4 Recto (1/4")', sub:'El terminal JIC más chico, recto · tuerca 14–15 mm',
+        shape:'female_hose', seat:'jic', angle:0, sizeScale:0.68,
+        thread:'7/16"-20 UNF (JIC 4)', diaLabel:'Ø Int. rosca', dia:'~9,8 mm', hexLabel:'Tuerca Hex', hex:'~14–15 mm', barbLabel:'Espiga (1/4")', barb:'~6,4 mm',
+        cap:'Tapón: 7/16', cue:'Adentro tiene CONO 37° largo y fino. Espiga delgadita de 6,4 mm (1/4").', use:'Líneas piloto, frenos y dirección en manguera 1/4".'
+      },
+      {
+        id:'OL-31', cat:'JIC', src:'Oleoflex #31', code:'HJIC900404', qty:4, bin:'Casillero 1',
+        name:'Terminal Hembra JIC 4 a 90° (1/4")', sub:'El codo 90° más chico de todos · tuerca 14–15 mm',
+        shape:'female_hose', seat:'jic', angle:90, sizeScale:0.68,
+        thread:'7/16"-20 UNF (JIC 4)', diaLabel:'Ø Int. rosca', dia:'~9,8 mm', hexLabel:'Tuerca Hex', hex:'~14–15 mm', barbLabel:'Espiga (1/4")', barb:'~6,4 mm',
+        cap:'Tapón: 7/16', cue:'Codo 90° chico con cono 37° adentro y espiga de 6,4 mm.', use:'Salidas apretadas de pilotaje en manguera 1/4".'
+      },
+      {
+        id:'OL-30', cat:'JIC', src:'Oleoflex #30', code:'HJIC0606', qty:12, bin:'Casillero 2',
+        name:'Terminal Hembra JIC 6 Recto (3/8")', sub:'Recto mediano · tuerca 19 mm · espiga 3/8"',
+        shape:'female_hose', seat:'jic', angle:0, sizeScale:0.80,
+        thread:'9/16"-18 UNF (JIC 6)', diaLabel:'Ø Int. rosca', dia:'~12,8 mm', hexLabel:'Tuerca Hex', hex:'~19 mm', barbLabel:'Espiga (3/8")', barb:'~9,5 mm',
+        cap:'Tapón: 9/16', cue:'Cono 37° adentro. La tuerca mide 19 mm (más chica que el BSP 3/8" que mide 22 mm).', use:'Alta rotación: pilotaje excavadoras, grúas y tractores 3/8".'
+      },
+      {
+        id:'OL-29', cat:'JIC', src:'Oleoflex #29', code:'HJIC900606', qty:8, bin:'Casillero 2',
+        name:'Terminal Hembra JIC 6 a 90° (3/8")', sub:'Codo 90° mediano · tuerca 19 mm · 8 uds',
+        shape:'female_hose', seat:'jic', angle:90, sizeScale:0.80,
+        thread:'9/16"-18 UNF (JIC 6)', diaLabel:'Ø Int. rosca', dia:'~12,8 mm', hexLabel:'Tuerca Hex', hex:'~19 mm', barbLabel:'Espiga (3/8")', barb:'~9,5 mm',
+        cap:'Tapón: 9/16', cue:'Codo 90° con cono 37° adentro y tuerca hex de 19 mm.', use:'Curvas cerradas en circuitos de 3/8".'
+      },
+      {
+        id:'OL-28', cat:'JIC', src:'Oleoflex #28', code:'HJIC0808', qty:12, bin:'Casillero 6',
+        name:'Terminal Hembra JIC 8 Recto (1/2")', sub:'Recto 1/2" · tuerca 22 mm · tapón U 3/4 · 12 uds',
+        shape:'female_hose', seat:'jic', angle:0, sizeScale:0.93,
+        thread:'3/4"-16 UNF (JIC 8)', diaLabel:'Ø Int. rosca', dia:'~17,3 mm', hexLabel:'Tuerca Hex', hex:'~22 mm', barbLabel:'Espiga (1/2")', barb:'~12,7 mm',
+        cap:'Tapón: U 3/4', cue:'Cono 37° adentro. Tuerca de 22 mm (más chica que JIC 10 de 27 mm y que ORFS de 24-25 mm).', use:'El más común en tractores, retroexcavadoras y camiones 1/2".'
+      },
+      {
+        id:'OL-27', cat:'JIC', src:'Oleoflex #27', code:'HJIC900808', qty:8, bin:'Casillero 6',
+        name:'Terminal Hembra JIC 8 a 90° (1/2")', sub:'Codo 90° 1/2" · tuerca 22 mm · tapón U 3/4 · 8 uds',
+        shape:'female_hose', seat:'jic', angle:90, sizeScale:0.93,
+        thread:'3/4"-16 UNF (JIC 8)', diaLabel:'Ø Int. rosca', dia:'~17,3 mm', hexLabel:'Tuerca Hex', hex:'~22 mm', barbLabel:'Espiga (1/2")', barb:'~12,7 mm',
+        cap:'Tapón: U 3/4', cue:'Codo 90° con cono 37° y tapón U 3/4. Tuerca de 22 mm.', use:'Salidas en 90° de cilindros y válvulas JIC 8 en 1/2".'
+      },
+      {
+        id:'PR-2', cat:'JIC', src:'Stock previo', code:'JIC10-08 R', qty:40, bin:'Casillero 17',
+        name:'Terminal Hembra JIC 10 Recto (p/ 1/2")', sub:'Tuerca grande de 27 mm con espiga de 1/2" · 40 uds',
+        shape:'female_hose', seat:'jic', angle:0, sizeScale:1.0,
+        thread:'7/8"-14 UNF (JIC 10)', diaLabel:'Ø Int. rosca', dia:'~20,3 mm', hexLabel:'Tuerca Hex', hex:'~27 mm', barbLabel:'Espiga (1/2")', barb:'~12,7 mm',
+        cap:'Tapón: U 7/8', cue:'Tuerca grande (27 mm) + cono 37° adentro + espiga de 1/2" (12,7 mm).', use:'Garras forestales y mangueras 1/2" 4SP de alta presión.'
+      },
+      {
+        id:'HF-2', cat:'JIC', src:'Hydroflex #2', code:'267411008', qty:6, bin:'Casillero 10',
+        name:'Terminal Hembra JIC 10 a 45° (p/ 1/2")', sub:'El ÚNICO codo en 45° de tu inventario · 6 uds',
+        shape:'female_hose', seat:'jic', angle:45, sizeScale:1.0,
+        thread:'7/8"-14 UNF (JIC 10)', diaLabel:'Ø Int. rosca', dia:'~20,3 mm', hexLabel:'Tuerca Hex', hex:'~27 mm', barbLabel:'Espiga (1/2")', barb:'~12,7 mm',
+        cap:'Curva suave 45°', cue:'Es el ÚNICO conector en ángulo de 45° (Hydroflex). Tuerca 27 mm.', use:'Salidas inclinadas en garras y brazos forestales 1/2".'
+      },
+      {
+        id:'OL-26', cat:'JIC', src:'Oleoflex #26', code:'HJIC900810', qty:12, bin:'Casillero 10',
+        name:'Terminal Hembra JIC 10 a 90° (p/ 1/2")', sub:'Codo 90° tuerca 27 mm + espiga 1/2" · 12 uds',
+        shape:'female_hose', seat:'jic', angle:90, sizeScale:1.0,
+        thread:'7/8"-14 UNF (JIC 10)', diaLabel:'Ø Int. rosca', dia:'~20,3 mm', hexLabel:'Tuerca Hex', hex:'~27 mm', barbLabel:'Espiga (1/2")', barb:'~12,7 mm',
+        cap:'Tapón: U 7/8', cue:'Parece BSP 1/2" por la tuerca de 27 mm, pero adentro mide ~20,3 mm (BSP mide 18,6 mm) y tiene cono 37° largo.', use:'Pareja de tus 40 JIC 10 rectos para garras forestales.'
+      },
+      {
+        id:'OL-25', cat:'JIC', src:'Oleoflex #25', code:'HJIC1212', qty:8, bin:'Casillero 7',
+        name:'Terminal Hembra JIC 12 Recto (3/4")', sub:'El terminal recto más grande · tuerca 32 mm · 8 uds',
+        shape:'female_hose', seat:'jic', angle:0, sizeScale:1.15,
+        thread:'1-1/16"-12 UNF (JIC 12)', diaLabel:'Ø Int. rosca', dia:'~24,7 mm', hexLabel:'Tuerca Hex', hex:'~32 mm', barbLabel:'Espiga (3/4")', barb:'~19,0 mm',
+        cap:'Tapón: U 1 1/16', cue:'Inconfundible: el más grande y grueso. Espiga de 19 mm (3/4") y tuerca 32 mm.', use:'Cilindros principales y retornos en manguera 3/4".'
+      },
+      {
+        id:'OL-24', cat:'JIC', src:'Oleoflex #24', code:'HJIC901212', qty:6, bin:'Casillero 7',
+        name:'Terminal Hembra JIC 12 a 90° (3/4")', sub:'El codo 90° más grande · tuerca 32 mm · 6 uds',
+        shape:'female_hose', seat:'jic', angle:90, sizeScale:1.15,
+        thread:'1-1/16"-12 UNF (JIC 12)', diaLabel:'Ø Int. rosca', dia:'~24,7 mm', hexLabel:'Tuerca Hex', hex:'~32 mm', barbLabel:'Espiga (3/4")', barb:'~19,0 mm',
+        cap:'Tapón: U 1 1/16', cue:'El codo más grande de la caja. Tapón U 1 1/16 y espiga de 19 mm.', use:'Salidas en 90° para manguera 3/4".'
+      },
+
+      // === BSP HEMBRA & MACHO (5) ===
+      {
+        id:'OL-21', cat:'BSP', src:'Oleoflex #21', code:'HBSP0606', qty:6, bin:'Casillero 9',
+        name:'Terminal Hembra BSP 3/8" Recto', sub:'Cono 60° corto · tuerca 22 mm + espiga 3/8" · 6 uds',
+        shape:'female_hose', seat:'bsp', angle:0, sizeScale:0.82,
+        thread:'G 3/8"-19 BSP', diaLabel:'Ø Int. rosca', dia:'~15,0 mm', hexLabel:'Tuerca Hex', hex:'~22 mm', barbLabel:'Espiga (3/8")', barb:'~9,5 mm',
+        cap:'Tapón: G 3/8', cue:'Adentro tiene CONO 60° corto/redondeado (tipo punta de bala) y tuerca 22 mm con espiga 3/8".', use:'Maquinaria europea y pilotaje en 3/8" BSP.'
+      },
+      {
+        id:'OL-20', cat:'BSP', src:'Oleoflex #20', code:'HBSP900606', qty:4, bin:'Casillero 9',
+        name:'Terminal Hembra BSP 3/8" a 90°', sub:'Codo 90° · cono 60° · espiga 3/8" · 4 uds',
+        shape:'female_hose', seat:'bsp', angle:90, sizeScale:0.82,
+        thread:'G 3/8"-19 BSP', diaLabel:'Ø Int. rosca', dia:'~15,0 mm', hexLabel:'Tuerca Hex', hex:'~22 mm', barbLabel:'Espiga (3/8")', barb:'~9,5 mm',
+        cap:'Tapón: G 3/8', cue:'Codo 90° con cono 60° corto adentro y tuerca de 22 mm (vs JIC 6 que es 19 mm).', use:'Equipos europeos y salidas apretadas 3/8" BSP.'
+      },
+      {
+        id:'OL-23', cat:'BSP', src:'Oleoflex #23', code:'HBSP0808', qty:8, bin:'Casillero 8',
+        name:'Terminal Hembra BSP 1/2" Recto', sub:'Cono 60° corto · tuerca 27 mm · 8 uds',
+        shape:'female_hose', seat:'bsp', angle:0, sizeScale:0.96,
+        thread:'G 1/2"-14 BSP', diaLabel:'Ø Int. rosca', dia:'~18,6 mm', hexLabel:'Tuerca Hex', hex:'~27 mm', barbLabel:'Espiga (1/2")', barb:'~12,7 mm',
+        cap:'Tapón: G 1/2', cue:'OJO vs ORFS: el ORFS es PLANO adentro (6 uds); este BSP tiene CONO 60° saliente (8 uds).', use:'Rotadores forestales, grúas y tractores europeos 1/2".'
+      },
+      {
+        id:'OL-22', cat:'BSP', src:'Oleoflex #22', code:'HBSP900808', qty:6, bin:'Casillero 8',
+        name:'Terminal Hembra BSP 1/2" a 90°', sub:'Codo 90° · cono 60° · tuerca 27 mm · 6 uds',
+        shape:'female_hose', seat:'bsp', angle:90, sizeScale:0.96,
+        thread:'G 1/2"-14 BSP', diaLabel:'Ø Int. rosca', dia:'~18,6 mm', hexLabel:'Tuerca Hex', hex:'~27 mm', barbLabel:'Espiga (1/2")', barb:'~12,7 mm',
+        cap:'Tapón: G 1/2', cue:'OJO vs JIC 10 90° (12 uds) y ORFS 90° (4 uds): este tiene CONO 60° corto y vienen 6 uds.', use:'Rotadores forestales y maquinaria europea en 90°.'
+      },
+      {
+        id:'OL-7', cat:'BSP', src:'Oleoflex #7', code:'MBSP0808', qty:4, bin:'Casillero 8',
+        name:'Terminal Prensable Macho BSP 1/2"', sub:'Rosca externa recta + cono interno 60° · 4 uds',
+        shape:'male_hose', seat:'bsp', sizeScale:0.96,
+        thread:'G 1/2"-14 BSP (Macho)', diaLabel:'Ø Ext. rosca', dia:'~20,9 mm (recta)', hexLabel:'Hexágono', hex:'~22–24 mm', barbLabel:'Espiga (1/2")', barb:'~12,7 mm',
+        cap:'Tapón: G 1/2', cue:'Vs Macho NPT 1/2" (6 uds): este tiene rosca RECTA (cilíndrica) y un bisel/embudo interno 60° en la punta. Vienen 4 uds.', use:'Se prensa en manguera 1/2" para enroscar directo a tus acoples rápidos 1/2" BSP.'
+      },
+
+      // === ORFS / FORX (2) ===
+      {
+        id:'OL-19', cat:'ORFS', src:'Oleoflex #19', code:'HFOR0808', qty:6, bin:'Casillero 3',
+        name:'Terminal Hembra ORFS (FORX) 1/2" Recto', sub:'CARA 100% PLANA adentro · 6 uds',
+        shape:'female_hose', seat:'orfs', angle:0, sizeScale:0.95,
+        thread:'13/16"-16 UN (ORFS 8)', diaLabel:'Ø Int. rosca', dia:'~18,9 mm', hexLabel:'Tuerca Hex', hex:'~24–25 mm', barbLabel:'Espiga (1/2")', barb:'~12,7 mm',
+        cap:'Tapón dice G 1/2 (ojo!)', cue:'Al sacar el tapón, el centro es 100% PLANO (sin ningún cono). Vienen 6 uds.', use:'Excavadoras modernas Cat, John Deere y Komatsu.'
+      },
+      {
+        id:'OL-18', cat:'ORFS', src:'Oleoflex #18', code:'HFOR900808', qty:4, bin:'Casillero 3',
+        name:'Terminal Hembra ORFS (FORX) 1/2" a 90°', sub:'Codo 90° con CARA 100% PLANA adentro · 4 uds',
+        shape:'female_hose', seat:'orfs', angle:90, sizeScale:0.95,
+        thread:'13/16"-16 UN (ORFS 8)', diaLabel:'Ø Int. rosca', dia:'~18,9 mm', hexLabel:'Tuerca Hex', hex:'~24–25 mm', barbLabel:'Espiga (1/2")', barb:'~12,7 mm',
+        cap:'Tapón puede decir G 1/2', cue:'Codo 90° cuya cara interior es 100% PLANA (sin cono). Vienen 4 uds.', use:'Salidas en 90° cara plana de excavadoras modernas.'
+      },
+
+      // === MACHO NPT PRENSABLE (2) ===
+      {
+        id:'OL-16', cat:'NPT', src:'Oleoflex #16', code:'MNPT0606', qty:4, bin:'Casillero 4',
+        name:'Terminal Prensable Macho NPT 3/8"', sub:'Rosca externa CÓNICA · el macho prensable más chico',
+        shape:'male_hose', seat:'npt', sizeScale:0.80,
+        thread:'3/8"-18 NPT (Cónica)', diaLabel:'Ø Ext. rosca', dia:'~16,7–17,1 mm', hexLabel:'Hexágono', hex:'~19 mm', barbLabel:'Espiga (3/8")', barb:'~9,5 mm',
+        cap:'Tapón: 3/8 NPT', cue:'Rosca cónica (más angosta en la punta). Espiga de 9,5 mm (3/8"). Vienen 4 uds.', use:'Cilindros agrícolas, bombas y líneas 3/8" con teflón.'
+      },
+      {
+        id:'OL-17', cat:'NPT', src:'Oleoflex #17', code:'MNPT0808', qty:6, bin:'Casillero 4',
+        name:'Terminal Prensable Macho NPT 1/2"', sub:'Rosca externa CÓNICA · 6 uds (vs 4 de Macho BSP)',
+        shape:'male_hose', seat:'npt', sizeScale:0.96,
+        thread:'1/2"-14 NPT (Cónica)', diaLabel:'Ø Ext. rosca', dia:'~20,8–21,3 mm', hexLabel:'Hexágono', hex:'~22 mm', barbLabel:'Espiga (1/2")', barb:'~12,7 mm',
+        cap:'Tapón: 1/2 NPT', cue:'Rosca cónica (se va ensanchando hacia el hexágono), punta plana sin bisel 60°. Vienen 6 uds.', use:'Cilindros agrícolas, camiones tolva y válvulas 1/2" NPT.'
+      },
+
+      // === ADAPTADORES COMODÍN (7) ===
+      {
+        id:'OL-14', cat:'Adaptadores', src:'Oleoflex #14', code:'ADMJMJ0606', qty:3, bin:'Casillero 12',
+        name:'Adaptador Unión Macho JIC × Macho JIC 3/8"', sub:'Simétrico: ambos lados iguales con cono 37° · 3 uds',
+        shape:'adapter', angle:0, hasOring:false, endA:'jic', endB:'jic', sizeScale:0.80,
+        thread:'JIC 6 × JIC 6 (9/16"-18)', diaLabel:'Ø Ext. ambos', dia:'~14,3 × ~14,3 mm', hexLabel:'Hexágono', hex:'~17 mm', barbLabel:'Tipo', barb:'Recto (Unión)',
+        cap:'Tapones: 9/16 ambos', cue:'Los dos extremos son IDÉNTICOS y ambos terminan en punta cónica biselada a 37°. Vienen solo 3 uds.', use:'Empatar 2 mangueras con terminal hembra JIC 6.'
+      },
+      {
+        id:'OL-13', cat:'Adaptadores', src:'Oleoflex #13', code:'ADMJMP0606', qty:4, bin:'Casillero 11',
+        name:'Adaptador Recto Macho JIC 6 × Macho NPT 3/8"', sub:'Lado JIC 14,3 mm × lado NPT 17,1 mm cónico · 4 uds',
+        shape:'adapter', angle:0, hasOring:false, endA:'jic', endB:'npt', sizeScale:0.80,
+        thread:'JIC 6 × 3/8" NPT', diaLabel:'Ø Ext. (A × B)', dia:'14,3 × 17,1 mm', hexLabel:'Hexágono', hex:'~19 mm', barbLabel:'Tipo', barb:'Recto',
+        cap:'9/16 × 3/8 NPT', cue:'Parecido al MJ-MBSP 3/8", pero el lado 3/8" es CÓNICO (NPT) y sin cuello plano para golilla.', use:'Conectar manguera JIC 6 a puerto/cilindro 3/8" NPT.'
+      },
+      {
+        id:'OL-9', cat:'Adaptadores', src:'Oleoflex #9', code:'ADMJMBSP0606', qty:4, bin:'Casillero 12',
+        name:'Adaptador Recto Macho JIC 6 × Macho BSP 3/8"', sub:'Lado JIC 14,3 mm × lado BSP 16,6 mm recto · 4 uds',
+        shape:'adapter', angle:0, hasOring:false, endA:'jic', endB:'bsp', sizeScale:0.80,
+        thread:'JIC 6 × G 3/8" BSP', diaLabel:'Ø Ext. (A × B)', dia:'14,3 × 16,6 mm', hexLabel:'Hexágono', hex:'~22 mm', barbLabel:'Tipo', barb:'Recto',
+        cap:'9/16 × G 3/8', cue:'El lado BSP 3/8" es recto (cilíndrico) con rebaje plano al lado del hexágono para golilla Dowty.', use:'Conectar manguera JIC 6 a bloques/válvulas 3/8" BSP.'
+      },
+      {
+        id:'OL-12', cat:'Adaptadores', src:'Oleoflex #12', code:'ADMJMP0808', qty:4, bin:'Casillero 11',
+        name:'Adaptador Recto Macho JIC 8 × Macho NPT 1/2"', sub:'Lado JIC 19,0 mm (más chico que el NPT 21,3 mm)',
+        shape:'adapter', angle:0, hasOring:false, endA:'jic', endB:'npt', sizeScale:0.93,
+        thread:'JIC 8 × 1/2" NPT', diaLabel:'Ø Ext. (A × B)', dia:'19,0 × 21,3 mm', hexLabel:'Hexágono', hex:'~22 mm', barbLabel:'Tipo', barb:'Recto',
+        cap:'3/4 × 1/2 NPT', cue:'Vs el #11 (JIC 10 × NPT 1/2"): aquí el lado cono 37° mide 19,0 mm (más angosto que el NPT).', use:'Conectar manguera JIC 8 (1/2") a puerto 1/2" NPT.'
+      },
+      {
+        id:'OL-11', cat:'Adaptadores', src:'Oleoflex #11', code:'ADMJMP1008', qty:4, bin:'Casillero 11',
+        name:'Adaptador Recto Macho JIC 10 × Macho NPT 1/2"', sub:'Lado JIC 10 mide 22,2 mm (¡más ancho que el NPT!)',
+        shape:'adapter', angle:0, hasOring:false, endA:'jic', endB:'npt', sizeScale:1.0,
+        thread:'JIC 10 × 1/2" NPT', diaLabel:'Ø Ext. (A × B)', dia:'22,2 × 21,3 mm', hexLabel:'Hexágono', hex:'~24 mm', barbLabel:'Tipo', barb:'Recto',
+        cap:'7/8 × 1/2 NPT', cue:'El lado cono 37° (JIC 10) mide 22,2 mm — es el adaptador recto más gordo. Enrosca directo en tus JIC 10.', use:'Conectar tus mangueras JIC 10 de garra a cilindros 1/2" NPT.'
+      },
+      {
+        id:'OL-10', cat:'Adaptadores', src:'Oleoflex #10', code:'ADMJMP900808', qty:2, bin:'Casillero 11',
+        name:'Adaptador Codo 90° Macho JIC 8 × Macho NPT 1/2"', sub:'Codo 90° sólido SIN O-ring ni contratuerca · 2 uds',
+        shape:'adapter', angle:90, hasOring:false, endA:'jic', endB:'npt', sizeScale:0.93,
+        thread:'JIC 8 × 1/2" NPT', diaLabel:'Ø Ext. (A × B)', dia:'19,0 × 21,3 mm', hexLabel:'Cuerpo', hex:'Forjado 90°', barbLabel:'O-ring', barb:'NO trae',
+        cap:'3/4 × 1/2 NPT', cue:'Codo 90° sin O-ring negro ni contratuerca. Vienen solo 2 uds.', use:'Salidas en 90° desde cilindros/válvulas 1/2" NPT.'
+      },
+      {
+        id:'OL-8', cat:'Adaptadores', src:'Oleoflex #8', code:'ADMJMBSP900808', qty:4, bin:'Casillero 12',
+        name:'Adaptador Codo 90° Macho JIC 8 × Macho BSP 1/2"', sub:'Codo 90° CON O-ring negro y contratuerca · 4 uds',
+        shape:'adapter', angle:90, hasOring:true, endA:'jic', endB:'bsp', sizeScale:0.95,
+        thread:'JIC 8 × G 1/2" BSP', diaLabel:'Ø Ext. (A × B)', dia:'19,0 × 20,9 mm', hexLabel:'Contratuerca', hex:'~27 mm + O-ring', barbLabel:'O-ring', barb:'SÍ (negro)',
+        cap:'S1608 3/4 × G1/2', cue:'Trae O-ring negro, golilla y contratuerca hexagonal en el lado G 1/2. Vienen 4 uds.', use:'Salidas en 90° en válvulas, bloques y acoples rápidos 1/2" BSP.'
+      },
+
+      // === ACOPLE RÁPIDO & O-RINGS (5) ===
+      {
+        id:'OL-15', cat:'Acoples/O-rings', src:'Oleoflex #15', code:'HFCARHA08BSP', qty:3, bin:'Casillero 13',
+        name:'Juego Acople Rápido ISO 7241-A 1/2" BSP (H+M)', sub:'3 juegos completos (3 hembras + 3 machos)',
+        shape:'coupler', sizeScale:1.0,
+        thread:'G 1/2"-14 BSP (Hembra)', diaLabel:'Ø Int. rosca', dia:'~18,6 mm', hexLabel:'Hexágono', hex:'~27 mm', barbLabel:'Contenido', barb:'3 Hembras + 3 Machos',
+        cap:'ISO-A 1/2" BSP', cue:'Piezas pesadas enchufables: hembra con collar retráctil moleteado + macho con punta cono y válvula central.', use:'Tractores agrícolas, carros tolva e implementos 1/2".'
+      },
+      {
+        id:'OL-6', cat:'Acoples/O-rings', src:'Oleoflex #6', code:'HFCORFORN06', qty:1, bin:'Casillero 5',
+        name:'Kit O-Ring ORFS 3/8" (2-012)', sub:'La bolsa con los O-rings más chiquitos (~12,8 mm ext.)',
+        shape:'oring', sizeScale:0.68,
+        thread:'O-ring AS568-012 (FOR 06)', diaLabel:'Ø Interior', dia:'9,25 mm', hexLabel:'Grosor', hex:'1,78 mm', barbLabel:'Ø Exterior', barb:'~12,8 mm',
+        cap:'Bolsa 2-012 / FOR06', cue:'El anillo de goma más chico (~12,8 mm por fuera).', use:'Repuesto sello cara plana ORFS 3/8".'
+      },
+      {
+        id:'OL-5', cat:'Acoples/O-rings', src:'Oleoflex #5', code:'HFCORFORN08', qty:1, bin:'Casillero 5',
+        name:'Kit O-Ring ORFS 1/2" (2-014)', sub:'O-rings medianos-chicos (~16,0 mm exterior)',
+        shape:'oring', sizeScale:0.84,
+        thread:'O-ring AS568-014 (FOR 08)', diaLabel:'Ø Interior', dia:'12,42 mm', hexLabel:'Grosor', hex:'1,78 mm', barbLabel:'Ø Exterior', barb:'~16,0 mm',
+        cap:'Bolsa 2-014 / FOR08', cue:'Mide ~12,4 mm adentro y ~16 mm afuera. Es el que usan tus terminales ORFS 1/2".', use:'Repuesto sello cara plana ORFS 1/2" (excavadoras).'
+      },
+      {
+        id:'OL-4', cat:'Acoples/O-rings', src:'Oleoflex #4', code:'HFCORFORN10', qty:1, bin:'Casillero 5',
+        name:'Kit O-Ring ORFS 5/8" (2-016)', sub:'O-rings medianos-grandes (~19,2 mm exterior)',
+        shape:'oring', sizeScale:0.98,
+        thread:'O-ring AS568-016 (FOR 10)', diaLabel:'Ø Interior', dia:'15,60 mm', hexLabel:'Grosor', hex:'1,78 mm', barbLabel:'Ø Exterior', barb:'~19,2 mm',
+        cap:'Bolsa 2-016 / FOR10', cue:'Mide ~15,6 mm adentro y ~19,2 mm afuera.', use:'Repuesto sello cara plana ORFS 5/8" (-10).'
+      },
+      {
+        id:'OL-3', cat:'Acoples/O-rings', src:'Oleoflex #3', code:'HFCORFORN12', qty:1, bin:'Casillero 5',
+        name:'Kit O-Ring ORFS 3/4" (2-018)', sub:'La bolsa con los O-rings más grandes (~22,3 mm ext.)',
+        shape:'oring', sizeScale:1.14,
+        thread:'O-ring AS568-018 (FOR 12)', diaLabel:'Ø Interior', dia:'18,77 mm', hexLabel:'Grosor', hex:'1,78 mm', barbLabel:'Ø Exterior', barb:'~22,3 mm',
+        cap:'Bolsa 2-018 / FOR12', cue:'El anillo de goma más grande de las 4 bolsas (~22,3 mm afuera).', use:'Repuesto sello cara plana ORFS 3/4" (-12).'
+      }
+    ];
+
+    // Fresh storage key — starts at 0 / 37 with ZERO pre-checked items!
+    const STORAGE_KEY = 'robur_catalogo_3d_pro_v2';
+    let checked = {};
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) checked = JSON.parse(raw);
+    } catch (_) { checked = {}; }
+    function saveChecks() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(checked)); } catch (_) {}
+    }
+
+    const ui = {
+      cat: 'Todos',
+      status: 'all',
+      query: '',
+      selectedId: ITEMS[0].id,
+      mobileDetail: false,
+      yaw: -0.62,
+      pitch: 0.30,
+      zoom: 1.0,
+      cutaway: false,
+      showDims: true,
+      autoSpin: false
+    };
+
+    const CATS = ['Todos', 'Férulas', 'JIC', 'BSP', 'ORFS', 'NPT', 'Adaptadores', 'Acoples/O-rings'];
+
+    function filteredItems() {
+      const q = ui.query.trim().toLowerCase();
+      return ITEMS.filter(it => {
+        if (ui.cat !== 'Todos' && it.cat !== ui.cat) return false;
+        const isDone = !!checked[it.id];
+        if (ui.status === 'done' && !isDone) return false;
+        if (ui.status === 'todo' && isDone) return false;
+        if (q) {
+          const hay = `${it.name} ${it.sub} ${it.code} ${it.src} ${it.thread} ${it.dia} ${it.hex} ${it.cap} ${it.bin}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function updateProgress() {
+      const total = ITEMS.length;
+      const done = ITEMS.filter(i => checked[i.id]).length;
+      document.getElementById('progText').textContent = `${done} / ${total} revisados`;
+      document.getElementById('progBar').style.width = `${Math.round((done / total) * 100)}%`;
+    }
+
+    function renderCats() {
+      const bar = document.getElementById('catBar');
+      bar.innerHTML = '';
+      for (const c of CATS) {
+        const b = document.createElement('button');
+        const active = ui.cat === c;
+        b.textContent = c;
+        b.className = `px-2.5 py-1 rounded-full border shrink-0 cursor-pointer transition ${
+          active
+            ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-medium'
+            : 'bg-[var(--background)] text-[var(--foreground)] border-[var(--border)] hover:bg-[var(--sidebar)]'
+        }`;
+        b.onclick = () => { ui.cat = c; renderCats(); renderList(); };
+        bar.appendChild(b);
+      }
+      document.querySelectorAll('.st-btn').forEach(b => {
+        const active = ui.status === b.dataset.st;
+        b.className = `st-btn px-2 py-0.5 rounded border cursor-pointer ${
+          active
+            ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-medium'
+            : 'bg-[var(--card)] text-[var(--foreground)] border-[var(--border)]'
+        }`;
+      });
+    }
+
+    function renderList() {
+      const list = filteredItems();
+      document.getElementById('listCount').textContent = `${list.length} artículos`;
+      const container = document.getElementById('itemList');
+      container.innerHTML = '';
+
+      if (!list.length) {
+        container.innerHTML = `<div class="p-6 text-center text-xs text-[var(--muted-foreground)]">Sin resultados con ese filtro.</div>`;
+        return;
+      }
+
+      for (const it of list) {
+        const isDone = !!checked[it.id];
+        const isSel = ui.selectedId === it.id;
+        const row = document.createElement('div');
+        row.className = `flex items-start gap-2.5 p-2.5 cursor-pointer transition ${
+          isSel ? 'bg-[var(--sidebar)]' : 'hover:bg-[var(--sidebar)]/60'
+        }`;
+
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = isDone;
+        cb.className = 'mt-1 w-4 h-4 accent-[var(--success)] cursor-pointer shrink-0';
+        cb.onclick = (e) => {
+          e.stopPropagation();
+          checked[it.id] = cb.checked;
+          saveChecks(); updateProgress(); renderList();
+          if (ui.selectedId === it.id) renderDetail();
+        };
+
+        const body = document.createElement('div');
+        body.className = 'min-w-0 flex-1';
+        body.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold truncate ${isDone ? 'line-through text-[var(--muted-foreground)]' : ''}">${it.name}</span>
+            <span class="text-xs font-mono font-semibold shrink-0 px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--border)]">×${it.qty}</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-xs text-[var(--muted-foreground)]">
+            <span class="font-mono">${it.code}</span>
+            <span>·</span>
+            <span>${it.dia}</span>
+            <span>·</span>
+            <span>${it.hex}</span>
+          </div>
+        `;
+        row.appendChild(cb);
+        row.appendChild(body);
+        row.onclick = () => {
+          ui.selectedId = it.id;
+          ui.mobileDetail = true;
+          syncPanes(); renderList(); renderDetail();
+          ui.yaw = it.shape === 'oring' ? 0.0 : -0.62;
+          ui.pitch = it.shape === 'oring' ? 0.55 : 0.30;
+          ui.zoom = 1.0;
+          draw3D();
+        };
+        container.appendChild(row);
+      }
+    }
+
+    function syncPanes() {
+      const lp = document.getElementById('listPane');
+      const dp = document.getElementById('detailPane');
+      if (window.innerWidth < 1024) {
+        lp.classList.toggle('hidden', ui.mobileDetail);
+        dp.classList.toggle('hidden', !ui.mobileDetail);
+      } else {
+        lp.classList.remove('hidden');
+        dp.classList.remove('hidden');
+      }
+    }
+
+    function currentItem() { return ITEMS.find(i => i.id === ui.selectedId) || ITEMS[0]; }
+
+    function syncToolBtns() {
+      const active = 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]';
+      const idle = 'bg-[var(--card)] text-[var(--foreground)] border-[var(--border)]';
+      document.getElementById('btnCut').className = `px-2 py-1 rounded border cursor-pointer font-medium ${ui.cutaway ? active : idle}`;
+      document.getElementById('btnDims').className = `px-2 py-1 rounded border cursor-pointer ${ui.showDims ? active : idle}`;
+      document.getElementById('btnSpin').className = `px-2 py-1 rounded border cursor-pointer ${ui.autoSpin ? active : idle}`;
+    }
+
+    function renderDetail() {
+      const it = currentItem();
+      const isDone = !!checked[it.id];
+      document.getElementById('dBadge').textContent = `${it.src} · ${it.code}`;
+      document.getElementById('dQty').textContent = `Deben venir: ${it.qty} ${it.qty === 1 ? 'bolsa' : 'uds'}`;
+      document.getElementById('dBin').textContent = it.bin;
+      document.getElementById('dName').textContent = it.name;
+      document.getElementById('dSub').textContent = it.sub;
+      document.getElementById('dCap').textContent = it.cap;
+      document.getElementById('mThread').textContent = it.thread;
+      document.getElementById('mDiaLabel').textContent = it.diaLabel;
+      document.getElementById('mDia').textContent = it.dia;
+      document.getElementById('mHexLabel').textContent = it.hexLabel;
+      document.getElementById('mHex').textContent = it.hex;
+      document.getElementById('mBarbLabel').textContent = it.barbLabel;
+      document.getElementById('mBarb').textContent = it.barb;
+      document.getElementById('mCue').textContent = it.cue;
+      document.getElementById('mUse').textContent = it.use;
+
+      const btn = document.getElementById('btnToggleCheck');
+      if (isDone) {
+        btn.textContent = '✅ Revisado';
+        btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer shrink-0 bg-[var(--success)] text-white border-[var(--success)]';
+      } else {
+        btn.textContent = '☐ Marcar revisado';
+        btn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer shrink-0 bg-[var(--card)] text-[var(--foreground)] border-[var(--border)] hover:bg-[var(--sidebar)]';
+      }
+
+      const sh = document.getElementById('seatHint');
+      if (it.shape === 'female_hose') {
+        if (it.seat === 'orfs') sh.textContent = '🔍 Prueba "Por dentro" o "🔪 Corte 3D": cara 100% PLANA (ORFS / FORX)';
+        else if (it.seat === 'jic') sh.textContent = '🔍 Prueba "Por dentro" o "🔪 Corte 3D": CONO 37° largo y afilado (JIC)';
+        else sh.textContent = '🔍 Prueba "Por dentro" o "🔪 Corte 3D": CONO 60° corto/redondeado (BSP)';
+      } else if (it.shape === 'ferrule') {
+        sh.textContent = it.ferType === '4sp'
+          ? '4 rayas paralelas afuera · pared gruesa · usa "🔪 Corte 3D" para ver los dientes internos'
+          : 'Pared lisa afuera · usa "🔪 Corte 3D" para ver los dientes Sin Pelar internos';
+      } else if (it.shape === 'adapter') {
+        sh.textContent = it.hasOring
+          ? 'Codo 90° forjado con O-RING NEGRO + golilla + contratuerca en lado G 1/2 BSP'
+          : `Adaptador ${it.endA.toUpperCase()} × ${it.endB.toUpperCase()} · mide ambos extremos en mm`;
+      } else if (it.shape === 'coupler') {
+        sh.textContent = 'Acople ISO 7241-A 1/2" BSP: Hembra (camisa retráctil + bolillas) y Macho (punta cono + válvula)';
+      } else if (it.shape === 'oring') {
+        sh.textContent = `O-Ring caucho NBR · Ø Interior ${it.dia} · Grosor ${it.hex}`;
+      } else {
+        sh.textContent = it.seat === 'bsp'
+          ? 'Macho BSP: rosca paralela recta + embudo interior 60° en la punta (prueba Corte 3D)'
+          : 'Macho NPT: rosca CÓNICA que se ensancha hacia el hexágono';
+      }
+    }
+
+    // ==================== PRO 3D METALLIC CAD ENGINE ====================
+    const cv = document.getElementById('cv3d');
+    const ctx = cv.getContext('2d');
+
+    // Multi-light metallic PBR-style lighting
+    const L1 = norm3([0.55, 0.78, 0.62]);  // Key studio light
+    const L2 = norm3([-0.65, -0.35, 0.50]); // Cool rim fill
+    const Vdir = [0, 0, 1];
+
+    function rotY(p, a) { const c=Math.cos(a), s=Math.sin(a); return [p[0]*c+p[2]*s, p[1], -p[0]*s+p[2]*c]; }
+    function rotX(p, a) { const c=Math.cos(a), s=Math.sin(a); return [p[0], p[1]*c-p[2]*s, p[1]*s+p[2]*c]; }
+    function rotZ(p, a) { const c=Math.cos(a), s=Math.sin(a); return [p[0]*c-p[1]*s, p[0]*s+p[1]*c, p[2]]; }
+    function sub3(a,b){ return [a[0]-b[0], a[1]-b[1], a[2]-b[2]]; }
+    function cross3(a,b){ return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]; }
+    function norm3(v){ const l=Math.hypot(v[0],v[1],v[2])||1; return [v[0]/l,v[1]/l,v[2]/l]; }
+    function dot3(a,b){ return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]; }
+
+    // Realistic zinc-plated / machined steel studio materials (metalness + HDRI env bands)
+    const MATS = {
+      steel:     { base:[198, 208, 220], spec:0.90, shin:30, metal:0.78, rim:[185,215,245] },
+      steelDark: { base:[126, 138, 152], spec:0.65, shin:22, metal:0.62, rim:[140,170,205] },
+      forged:    { base:[154, 164, 176], spec:0.45, shin:14, metal:0.42, rim:[150,175,205] },
+      thread:    { base:[158, 170, 184], spec:0.78, shin:26, metal:0.72, rim:[160,195,230] },
+      valley:    { base:[58,  66,  78 ], spec:0.20, shin:10, metal:0.25, rim:[70,90,115] },
+      chrome:    { base:[226, 236, 248], spec:1.05, shin:44, metal:0.90, rim:[210,235,255] },
+      bore:      { base:[22,  27,  36 ], spec:0.08, shin:6,  metal:0.05, rim:[30,40,55] },
+      cutFace:   { base:[235, 118, 66 ], spec:0.28, shin:14, metal:0.15, rim:[255,160,110] }, // CAD section copper-orange
+      rubber:    { base:[30,  33,  39 ], spec:0.28, shin:16, metal:0.04, rim:[80,88,100] },
+      jicGold:   { base:[238, 194, 78 ], spec:0.92, shin:34, metal:0.82, rim:[255,238,168] },
+      bspGreen:  { base:[64,  204, 148], spec:0.82, shin:28, metal:0.72, rim:[155,248,210] },
+      orfsCyan:  { base:[56,  189, 248], spec:0.88, shin:32, metal:0.78, rim:[185,238,255] },
+      groove:    { base:[32,  38,  48 ], spec:0.16, shin:8,  metal:0.15, rim:[50,60,72] },
+      brass:     { base:[222, 182, 88 ], spec:0.90, shin:34, metal:0.84, rim:[255,230,152] }
+    };
+
+    const H1 = norm3([L1[0]+Vdir[0], L1[1]+Vdir[1], L1[2]+Vdir[2]]);
+    const H2 = norm3([L2[0]+Vdir[0], L2[1]+Vdir[1], L2[2]+Vdir[2]]);
+
+    function shadeMat(matName, nView) {
+      const m = MATS[matName] || MATS.steel;
+      const d1 = Math.max(0, dot3(nView, L1));
+      const d2 = Math.max(0, dot3(nView, L2));
+      const sp1 = Math.pow(Math.max(0, dot3(nView, H1)), m.shin) * m.spec;
+      const sp2 = Math.pow(Math.max(0, dot3(nView, H2)), Math.max(8, m.shin * 0.6)) * m.spec * 0.32;
+
+      // Reflected view vector for procedural studio light-box / horizon metallic bands
+      const nz = nView[2];
+      const ry = 2 * nz * nView[1];
+      const rx = 2 * nz * nView[0];
+      let env = 0.55;
+      if (ry > 0.38) env = 1.24 + 0.18 * Math.min(1, (ry - 0.38) * 2.2);        // overhead softbox
+      else if (ry > 0.06) env = 0.72 + (ry - 0.06) * 1.6;                       // upper studio sky
+      else if (ry > -0.14) env = 0.24 + Math.abs(ry + 0.04) * 2.4;              // crisp metallic dark horizon band
+      else env = 0.42 + Math.min(0.28, (-ry - 0.14) * 0.45);                    // workbench ground bounce
+      // Subtle side reflection streak
+      env += Math.pow(Math.max(0, rx * 0.6 + ry * 0.8), 6) * 0.32;
+
+      const rimF = Math.pow(1 - Math.abs(nz), 2.4) * (0.18 + 0.22 * m.metal);
+      const diff = 0.26 + 0.58 * d1 + 0.22 * d2;
+      const lit = diff * (1 - m.metal * 0.55) + env * (m.metal * 0.78);
+      const specTotal = sp1 + sp2;
+      const r = Math.min(255, Math.max(0, Math.round(m.base[0]*lit + 255*specTotal + m.rim[0]*rimF)));
+      const g = Math.min(255, Math.max(0, Math.round(m.base[1]*lit + 255*specTotal + m.rim[1]*rimF)));
+      const b = Math.min(255, Math.max(0, Math.round(m.base[2]*lit + 255*specTotal + m.rim[2]*rimF)));
+      return `rgb(${r},${g},${b})`;
+    }
+
+    // Precision Lathe Builder along X axis: profile = [[x, r], ...]
+    // Supports cutaway (half-section revealing solid wall & interior!) and hex/round cross-sections!
+    function addLathe(faces, profile, segs, mat, tx = null, cutaway = false, startAng = 0) {
+      const sweep = cutaway ? Math.PI : Math.PI * 2;
+      const S = segs <= 8 ? segs : Math.max(segs, 36); const steps = cutaway ? Math.max(3, Math.round(S / 2)) : S;
+      const rings = [];
+      for (let p = 0; p < profile.length; p++) {
+        const [x, r] = profile[p];
+        const ring = [];
+        for (let i = 0; i <= steps; i++) {
+          const a = startAng + (i / steps) * sweep;
+          // In cutaway, keep back half (sin(a) <= 0 or cos/sin facing viewer nicely -> open front Z+)
+          const ang = cutaway ? (Math.PI * 0.5 + (i / steps) * Math.PI) : a;
+          const pt = [x, Math.cos(ang) * r, Math.sin(ang) * r];
+          ring.push(tx ? tx(pt) : pt);
+        }
+        rings.push(ring);
+      }
+      for (let p = 0; p < rings.length - 1; p++) {
+        const mName = profile[p][2] || mat;
+        for (let i = 0; i < steps; i++) {
+          faces.push({
+            pts: [rings[p][i], rings[p][i+1], rings[p+1][i+1], rings[p+1][i]],
+            mat: mName
+          });
+        }
+      }
+      return rings;
+    }
+
+    // Solid Revolved Cross-Section (outer profile + inner profile -> generates CAD cutaway walls automatically!)
+    function addRevolvedSolid(faces, outerProf, innerProf, segs, outMat, inMat, tx = null, cutaway = false, shapeFn = null) {
+      // outerProf & innerProf: arrays of [x, r, optionalMat]
+      const S = segs <= 8 ? segs : Math.max(segs, 36); const steps = cutaway ? Math.max(3, Math.round(S / 2)) : S;
+      const angFor = (i) => cutaway ? (Math.PI * 0.5 + (i / steps) * Math.PI) : (i / steps) * Math.PI * 2;
+      const makeRings = (prof, sf = null) => prof.map(([x, r0]) => {
+        const arr = [];
+        for (let i = 0; i <= steps; i++) {
+          const a = angFor(i); const r = sf ? sf(a, x, r0) : r0;
+          const pt = [x, Math.cos(a) * r, Math.sin(a) * r];
+          arr.push(tx ? tx(pt) : pt);
+        }
+        return arr;
+      });
+      const oRings = makeRings(outerProf, shapeFn);
+      const iRings = makeRings(innerProf);
+
+      // Outer shell
+      for (let p = 0; p < oRings.length - 1; p++) {
+        const m = outerProf[p][2] || outMat;
+        for (let i = 0; i < steps; i++) {
+          faces.push({ pts: [oRings[p][i], oRings[p][i+1], oRings[p+1][i+1], oRings[p+1][i]], mat: m });
+        }
+      }
+      // Inner shell (reversed winding)
+      for (let p = 0; p < iRings.length - 1; p++) {
+        const m = innerProf[p][2] || inMat;
+        for (let i = 0; i < steps; i++) {
+          faces.push({ pts: [iRings[p][i], iRings[p+1][i], iRings[p+1][i+1], iRings[p][i+1]], mat: m });
+        }
+      }
+      // End annuli connecting start & end of outer/inner profiles
+      const oFirst = oRings[0], iFirst = iRings[0];
+      const oLast = oRings[oRings.length-1], iLast = iRings[iRings.length-1];
+      const endMat0 = outerProf[0][3] || outMat;
+      const endMat1 = outerProf[outerProf.length-1][3] || outMat;
+      for (let i = 0; i < steps; i++) {
+        faces.push({ pts: [oFirst[i], iFirst[i], iFirst[i+1], oFirst[i+1]], mat: endMat0 });
+        faces.push({ pts: [oLast[i], oLast[i+1], iLast[i+1], iLast[i]], mat: endMat1 });
+      }
+
+      // CAD Cutaway Section Caps (solid orange-copper machined wall at i=0 and i=steps!)
+      if (cutaway) {
+        const polyTop = [], polyBot = [];
+        for (let p = 0; p < oRings.length; p++) polyTop.push(oRings[p][0]);
+        for (let p = iRings.length - 1; p >= 0; p--) polyTop.push(iRings[p][0]);
+        for (let p = 0; p < oRings.length; p++) polyBot.push(oRings[p][steps]);
+        for (let p = iRings.length - 1; p >= 0; p--) polyBot.push(iRings[p][steps]);
+        // Triangulate simple strip between matching or fan-safe quads
+        // Build clean closed section polygons via fan/ear or direct polygon
+        faces.push({ pts: polyTop, mat: 'cutFace', isCut: true });
+        faces.push({ pts: [...polyBot].reverse(), mat: 'cutFace', isCut: true });
+      }
+    }
+
+    // Reusable CNC-turned chamfered hex helpers (real 6 flats + 30° lathe-turned crescent bevels!)
+    function makeHexFn(rFlat) {
+      const ap = rFlat * Math.cos(Math.PI / 6);
+      const seg = Math.PI / 3;
+      return (a, x, r) => {
+        const t = ((a % seg) + seg) % seg - seg / 2;
+        return Math.min(ap / Math.cos(t), r);
+      };
+    }
+    function makeChamferedHexProfile(x0, x1, rFlat, mat = 'chrome', rearCollar = false) {
+      const ch = Math.min(6.2, (x1 - x0) * 0.24);
+      const ap = rFlat * Math.cos(Math.PI / 6);
+      const rc = ap * 0.94;
+      const R = rFlat * 1.02;
+      const prof = [];
+      if (rearCollar) {
+        // Real hydraulic swivel nut has a turned cylindrical crimp skirt on the back
+        prof.push([x0 - 4.5, ap * 0.86, 'steelDark']);
+        prof.push([x0 - 1.2, ap * 0.94, 'steel']);
+        prof.push([x0,       rc,        'steel']);
+      } else {
+        prof.push([x0, rc, 'steel']);
+      }
+      // 4-step smooth lathe chamfer at start (produces real curved arcs on every hex flat)
+      for (let k = 1; k <= 4; k++) {
+        const f = k / 4;
+        prof.push([x0 + ch * f, rc + (R - rc) * f, k < 3 ? 'steel' : mat]);
+      }
+      // Main flat span
+      prof.push([x1 - ch, R, mat]);
+      // 4-step smooth lathe chamfer at end
+      for (let k = 1; k <= 4; k++) {
+        const f = k / 4;
+        prof.push([x1 - ch * (1 - f), R - (R - rc) * f, k > 2 ? 'steel' : mat]);
+      }
+      return prof;
+    }
+
+    // Detailed Chamfered Hex Nut / Hex Body (6 flats + turned beveled front & rear chamfers!)
+    function addChamferedHex(faces, x0, x1, rFlat, rIn, tx = null, cutaway = false, mat = 'chrome') {
+      const outer = makeChamferedHexProfile(x0, x1, rFlat, mat, false);
+      const inner = [
+        [x0, rIn, 'bore'],
+        [x1, rIn, 'bore']
+      ];
+      addRevolvedSolid(faces, outer, inner, 36, mat, 'bore', tx, cutaway, makeHexFn(rFlat));
+    }
+
+    // Detailed Serrated Hydraulic Hose Barb (realistic pine-tree teeth + chamfered ferrule interlock collar!)
+    function addDetailedBarb(faces, xCollar, barbLen, rBarb, tx = null, cutaway = false) {
+      const teeth = 7;
+      const rBore = rBarb * 0.54;
+      const outer = [];
+      const xTip = xCollar - barbLen;
+      // Smooth rounded nose entry chamfer
+      outer.push([xTip,       rBarb * 0.66, 'steelDark']);
+      outer.push([xTip + 1.5, rBarb * 0.84, 'steel']);
+      outer.push([xTip + 4.0, rBarb * 0.94, 'steel']);
+      const span = barbLen - 4.0;
+      const pitch = span / teeth;
+      for (let i = 0; i < teeth; i++) {
+        const xa = xTip + 4.0 + i * pitch;
+        outer.push([xa + pitch * 0.68, rBarb * 1.07, 'chrome']);
+        outer.push([xa + pitch * 0.80, rBarb * 1.07, 'steel']);
+        outer.push([xa + pitch * 0.86, rBarb * 0.85, 'valley']);
+        outer.push([xa + pitch,        rBarb * 0.87, 'steelDark']);
+      }
+      // Ferrule locking collar (2 chamfered retaining lands + crisp crimp interlock groove)
+      outer.push([xCollar,        rBarb * 1.18, 'steel']);
+      outer.push([xCollar + 1.4,  rBarb * 1.34, 'chrome']);
+      outer.push([xCollar + 5.2,  rBarb * 1.34, 'steel']);
+      outer.push([xCollar + 6.0,  rBarb * 1.00, 'valley']);
+      outer.push([xCollar + 11.2, rBarb * 1.00, 'steelDark']);
+      outer.push([xCollar + 12.0, rBarb * 1.34, 'chrome']);
+      outer.push([xCollar + 16.0, rBarb * 1.34, 'steel']);
+      outer.push([xCollar + 17.5, rBarb * 1.16, 'steelDark']);
+      outer.push([xCollar + 19.0, rBarb * 1.04, 'steel']);
+
+      const inner = [
+        [xTip, rBore, 'bore'],
+        [xCollar + 19.0, rBore, 'bore']
+      ];
+      addRevolvedSolid(faces, outer, inner, 36, 'steel', 'bore', tx, cutaway);
+    }
+
+    // Detailed Swivel Female Nut (36-seg round internal threads + real CNC chamfered hex!) + Seat
+    function addDetailedFemaleHead(faces, x0, rNut, seat, tx = null, cutaway = false) {
+      const nutL = 38;
+      const rThrMax = rNut * 0.70;
+      const rThrMin = rNut * 0.63;
+      const rBore = rNut * 0.28;
+
+      // 1. Swivel crimped retaining collar behind hex nut (smooth tapered neck)
+      const colOut = [
+        [x0 - 10, rNut * 0.60, 'steelDark'],
+        [x0 - 6,  rNut * 0.74, 'steel'],
+        [x0 - 2,  rNut * 0.76, 'steelDark'],
+        [x0,      rNut * 0.72, 'valley']
+      ];
+      const colIn = [
+        [x0 - 10, rBore, 'bore'],
+        [x0,      rBore, 'bore']
+      ];
+      addRevolvedSolid(faces, colOut, colIn, 36, 'steel', 'bore', tx, cutaway);
+
+      // 2. Outer CNC-chamfered Hex Swivel Nut with circular 36-seg machined internal V-threads!
+      const nutOut = makeChamferedHexProfile(x0, x0 + nutL, rNut, 'chrome', true);
+      const nutIn = [
+        [x0 - 4.5, rNut * 0.64, 'steelDark'],
+        [x0 + 2,   rThrMax,     'valley']
+      ];
+      const nT = 7;
+      const tStart = x0 + 8.5, tEnd = x0 + nutL - 4.5;
+      const pitch = (tEnd - tStart) / nT;
+      nutIn.push([tStart, rThrMax, 'valley']);
+      for (let i = 0; i < nT; i++) {
+        const txA = tStart + i * pitch;
+        nutIn.push([txA + pitch * 0.44, rThrMin, 'thread']);
+        nutIn.push([txA + pitch * 0.56, rThrMin, 'chrome']);
+        nutIn.push([txA + pitch,        rThrMax, 'valley']);
+      }
+      // Lead-in counterbore chamfer at nut mouth
+      nutIn.push([x0 + nutL - 2.2, rThrMax * 1.03, 'steel']);
+      nutIn.push([x0 + nutL,       rThrMax * 1.09, 'chrome']);
+      addRevolvedSolid(faces, nutOut, nutIn, 36, 'chrome', 'thread', tx, cutaway, makeHexFn(rNut));
+
+      // 3. INNER SEALING NOSE / SEAT (distinct geometry + subtle color coding for ORFS / JIC / BSP!)
+      if (seat === 'orfs') {
+        // ORFS / FORX: flat machined nose ring inside the nut!
+        const noseOut = [
+          [x0 - 2,  rThrMin * 0.78, 'steel'],
+          [x0 + 17, rThrMin * 0.78, 'orfsCyan'],
+          [x0 + 19, rThrMin * 0.88, 'orfsCyan'],
+          [x0 + 23, rThrMin * 0.88, 'orfsCyan', 'orfsCyan'] // flat face cap in bright cyan!
+        ];
+        const noseIn = [
+          [x0 - 2,  rBore, 'bore'],
+          [x0 + 23, rBore, 'bore']
+        ];
+        addRevolvedSolid(faces, noseOut, noseIn, 36, 'orfsCyan', 'bore', tx, cutaway);
+      } else if (seat === 'jic') {
+        // JIC 37°: long sharp 37° male cone protruding inside the nut!
+        const noseOut = [
+          [x0 - 2,  rThrMin * 0.82, 'steel'],
+          [x0 + 11, rThrMin * 0.82, 'jicGold'],
+          [x0 + 20, rThrMin * 0.62, 'jicGold'],
+          [x0 + 29, rThrMin * 0.38, 'jicGold', 'jicGold'] // sharp long 37° nose
+        ];
+        const noseIn = [
+          [x0 - 2,  rBore, 'bore'],
+          [x0 + 29, rBore, 'bore']
+        ];
+        addRevolvedSolid(faces, noseOut, noseIn, 36, 'jicGold', 'bore', tx, cutaway);
+      } else {
+        // BSP 60°: shorter, stubby rounded 60° ball-nose cone!
+        const noseOut = [
+          [x0 - 2,  rThrMin * 0.82, 'steel'],
+          [x0 + 11, rThrMin * 0.82, 'bspGreen'],
+          [x0 + 16, rThrMin * 0.76, 'bspGreen'],
+          [x0 + 20, rThrMin * 0.64, 'bspGreen'],
+          [x0 + 24, rThrMin * 0.42, 'bspGreen', 'bspGreen']
+        ];
+        const noseIn = [
+          [x0 - 2,  rBore, 'bore'],
+          [x0 + 24, rBore, 'bore']
+        ];
+        addRevolvedSolid(faces, noseOut, noseIn, 36, 'bspGreen', 'bore', tx, cutaway);
+      }
+    }
+
+    // Detailed Male Threaded End (JIC 37° / NPT Tapered / BSP Parallel with 60° internal cone!)
+    function addMaleThreadEnd(faces, x0, len, rMaj, type, tx = null, cutaway = false) {
+      const rBore = rMaj * 0.46;
+      const nT = 9;
+      const isJic = type === 'jic';
+      const isNpt = type === 'npt';
+      const isBsp = type === 'bsp';
+      const tLen = isJic ? len - 9.5 : len - 1.5;
+      const pitch = tLen / nT;
+
+      const outer = [
+        [x0,       rMaj * 0.84, 'valley'],     // machined thread relief undercut
+        [x0 + 3.2, rMaj * 0.84, 'steelDark'],
+        [x0 + 4.0, rMaj * 0.90, 'valley']
+      ];
+      for (let i = 0; i < nT; i++) {
+        const frac = i / nT;
+        const taper = isNpt ? (1 - frac * 0.13) : 1;
+        const xa = x0 + 4.0 + i * pitch;
+        outer.push([xa + pitch * 0.40, rMaj * 1.04 * taper, 'chrome']);
+        outer.push([xa + pitch * 0.56, rMaj * 1.04 * taper, 'thread']);
+        outer.push([xa + pitch,        rMaj * 0.89 * taper, 'valley']);
+      }
+      if (isJic) {
+        // 37° beveled gold cone nose
+        outer.push([x0 + tLen + 4.2, rMaj * 0.92, 'jicGold']);
+        outer.push([x0 + len + 4.0,  rMaj * 0.58, 'jicGold', 'jicGold']);
+      } else {
+        const rEnd = isNpt ? rMaj * 0.84 : rMaj * 0.91;
+        outer.push([x0 + len + 2.2, rEnd,       'steel']);
+        outer.push([x0 + len + 3.8, rEnd * 0.86,'steelDark', isBsp ? 'bspGreen' : 'steel']);
+      }
+
+      const inner = [[x0, rBore, 'bore']];
+      if (isBsp) {
+        // 60° internal hollow cone at BSP male tip!
+        inner.push([x0 + len - 6.5, rBore, 'bspGreen']);
+        inner.push([x0 + len + 3.8, rMaj * 0.72, 'bspGreen']);
+      } else {
+        inner.push([x0 + len + (isJic ? 4.0 : 3.8), rBore, 'bore']);
+      }
+      addRevolvedSolid(faces, outer, inner, 36, 'chrome', 'bore', tx, cutaway);
+    }
+
+    // Smooth Swept Tubular Bend (real mandrel-bent hydraulic steel tube!)
+    function addSweptElbow(faces, bendR, angDeg, rOut, rIn, xOff, yOff, cutaway = false, mat = 'chrome') {
+      const angRad = (angDeg * Math.PI) / 180;
+      const segs = 22;
+      const radSegs = cutaway ? 18 : 32;
+      const ringsOut = [], ringsIn = [];
+      for (let s = 0; s <= segs; s++) {
+        const a = (s / segs) * angRad;
+        // Center of tube along arc starting at (xOff, yOff) going toward -X and curving down -Y
+        const cx = xOff - Math.sin(a) * bendR;
+        const cy = yOff - (bendR - Math.cos(a) * bendR);
+        const rO = [], rI = [];
+        for (let k = 0; k <= radSegs; k++) {
+          const phi = cutaway ? (Math.PI * 0.5 + (k / radSegs) * Math.PI) : (k / radSegs) * Math.PI * 2;
+          const pO = rotZ([0, Math.cos(phi)*rOut, Math.sin(phi)*rOut], -a);
+          const pI = rotZ([0, Math.cos(phi)*rIn,  Math.sin(phi)*rIn ], -a);
+          rO.push([pO[0]+cx, pO[1]+cy, pO[2]]);
+          rI.push([pI[0]+cx, pI[1]+cy, pI[2]]);
+        }
+        ringsOut.push(rO); ringsIn.push(rI);
+      }
+      for (let s = 0; s < segs; s++) {
+        for (let k = 0; k < radSegs; k++) {
+          faces.push({ pts:[ringsOut[s][k], ringsOut[s][k+1], ringsOut[s+1][k+1], ringsOut[s+1][k]], mat });
+          if (cutaway) {
+            faces.push({ pts:[ringsIn[s][k], ringsIn[s+1][k], ringsIn[s+1][k+1], ringsIn[s][k+1]], mat:'bore' });
+          }
+        }
+        if (cutaway) {
+          faces.push({ pts:[ringsOut[s][0], ringsOut[s+1][0], ringsIn[s+1][0], ringsIn[s][0]], mat:'cutFace', isCut:true });
+          faces.push({ pts:[ringsOut[s][radSegs], ringsIn[s][radSegs], ringsIn[s+1][radSegs], ringsOut[s+1][radSegs]], mat:'cutFace', isCut:true });
+        }
+      }
+    }
+
+    // Build complete 3D geometry + 3D caliper dimension callouts for selected item
+    function buildModel(it, cutaway) {
+      const faces = [];
+      const dims = []; // { a:[x,y,z], b:[x,y,z], text }
+      const sc = it.sizeScale || 1.0;
+
+      if (it.shape === 'ferrule') {
+        const is4sp = it.ferType === '4sp';
+        const rOut = (is4sp ? 44 : 38) * sc;
+        const rIn  = (is4sp ? 32 : 30) * sc;
+        const len  = (is4sp ? 94 : 84) * sc;
+        const x0 = -len / 2, x1 = len / 2;
+
+        // Outer profile: rounded rear crimp lip + optional 4 parallel 4SP grooves + beveled entry mouth!
+        const outer = [
+          [x0 - 11*sc,  rOut * 0.80, 'steelDark'],
+          [x0 - 9.5*sc, rOut * 0.86, 'steel'],
+          [x0 - 3*sc,   rOut * 0.88, 'steel'],
+          [x0 - 1*sc,   rOut * 0.94, 'steel'],
+          [x0 + 1*sc,   rOut * 0.99, 'chrome']
+        ];
+        if (is4sp) {
+          // 4 crisp circumferential grooves on lower skirt!
+          outer.push([x1 - 37*sc, rOut, 'chrome']);
+          for (let g = 0; g < 4; g++) {
+            const gx = x1 - 35*sc + g * 8.2*sc;
+            outer.push([gx,          rOut,        'groove']);
+            outer.push([gx + 1.1*sc, rOut * 0.95, 'groove']);
+            outer.push([gx + 2.7*sc, rOut * 0.95, 'steelDark']);
+            outer.push([gx + 3.6*sc, rOut,        'chrome']);
+          }
+          outer.push([x1 - 2.4*sc, rOut,        'chrome']);
+          outer.push([x1,          rOut * 0.95, 'steelDark']);
+        } else {
+          // Single subtle collar groove near top of 2SN ferrule (like 03310-06!)
+          outer.push([x0 + 14*sc,   rOut,        'groove']);
+          outer.push([x0 + 15.5*sc, rOut * 0.96, 'groove']);
+          outer.push([x0 + 17*sc,   rOut,        'chrome']);
+          outer.push([x1 - 2.4*sc,  rOut,        'chrome']);
+          outer.push([x1,           rOut * 0.95, 'steelDark']);
+        }
+
+        // Inner profile: stepped rear retaining shoulder + deep No-Skive biting teeth + entry funnel!
+        const inner = [
+          [x0 - 11*sc, rIn * 0.68, 'steelDark'],
+          [x0 + 2*sc,  rIn * 0.68, 'valley'],
+          [x0 + 4*sc,  rIn * 0.98, 'steelDark']
+        ];
+        const teeth = is4sp ? 4 : 5;
+        const tStart = x0 + 12*sc, tSpan = (len - 20*sc);
+        for (let k = 0; k < teeth; k++) {
+          const txA = tStart + (k / teeth) * tSpan;
+          const step = tSpan / teeth;
+          inner.push([txA,              rIn * 1.00, 'valley']);
+          inner.push([txA + step*0.45,  rIn * (is4sp ? 0.84 : 0.88), 'chrome']);
+          inner.push([txA + step*0.65,  rIn * 1.00, 'valley']);
+        }
+        inner.push([x1 - 3*sc, rIn * 1.00, 'steel']);
+        inner.push([x1,        rIn * 1.06, 'chrome']);
+        addRevolvedSolid(faces, outer, inner, 36, 'chrome', 'steelDark', null, cutaway);
+
+        dims.push({ a:[x1 + 10, -rOut, 0], b:[x1 + 10, rOut, 0], text:`Ext: ${it.hex}` });
+        dims.push({ a:[x1 + 26, -rIn,  0], b:[x1 + 26, rIn,  0], text:`Int: ${it.dia}` });
+        dims.push({ a:[x0 - 11*sc, rOut + 14, 0], b:[x1, rOut + 14, 0], text:`Largo: ${it.barb}` });
+      }
+      else if (it.shape === 'female_hose') {
+        const rBarb = 15.5 * sc;
+        const rNut  = 31 * sc;
+        if (it.angle === 0) {
+          addDetailedBarb(faces, -8, 72 * sc, rBarb, null, cutaway);
+          // Smooth machined stem between ferrule collar and swivel nut
+          addRevolvedSolid(faces,
+            [[10, rBarb*1.04, 'steel'], [16, rBarb*1.12, 'chrome'], [22, rBarb*1.12, 'steel'], [24, rBarb*1.02, 'steelDark']],
+            [[10, rBarb*0.54], [24, rBarb*0.54]], 36, 'steel', 'bore', null, cutaway);
+          addDetailedFemaleHead(faces, 28, rNut, it.seat, null, cutaway);
+
+          dims.push({ a:[47, -rNut-4, 0], b:[47, rNut+4, 0], text:`Hex: ${it.hex}` });
+          dims.push({ a:[72, -rNut*0.68, 0], b:[72, rNut*0.68, 0], text:`Int: ${it.dia}` });
+          dims.push({ a:[-52*sc, -rBarb-4, 0], b:[-52*sc, rBarb+4, 0], text:`Espiga: ${it.barb}` });
+        } else {
+          const bendR = 46 * sc;
+          const angRad = (it.angle * Math.PI) / 180;
+          addSweptElbow(faces, bendR, it.angle, rBarb * 0.94, rBarb * 0.54, 16, 0, cutaway, 'chrome');
+          // Machined brazed collar where bent tube joins swivel head
+          addRevolvedSolid(faces,
+            [[11, rBarb*0.96, 'steel'], [14, rBarb*1.14, 'chrome'], [19, rBarb*1.14, 'steelDark']],
+            [[11, rBarb*0.54], [19, rBarb*0.54]], 36, 'steel', 'bore', null, cutaway);
+          addDetailedFemaleHead(faces, 24, rNut, it.seat, null, cutaway);
+
+          const ex = 16 - Math.sin(angRad) * bendR;
+          const ey = -(bendR - Math.cos(angRad) * bendR);
+          const barbTx = (p) => { const r = rotZ(p, -angRad); return [r[0]+ex, r[1]+ey, r[2]]; };
+          addDetailedBarb(faces, -19, 66 * sc, rBarb, barbTx, cutaway);
+
+          dims.push({ a:[43, -rNut-4, 0], b:[43, rNut+4, 0], text:`Hex: ${it.hex}` });
+          dims.push({ a:[70, -rNut*0.68, 0], b:[70, rNut*0.68, 0], text:`Int: ${it.dia}` });
+          const pB1 = barbTx([-48*sc, -rBarb-4, 0]), pB2 = barbTx([-48*sc, rBarb+4, 0]);
+          dims.push({ a:pB1, b:pB2, text:`Espiga: ${it.barb}` });
+        }
+      }
+      else if (it.shape === 'male_hose') {
+        const rBarb = 15.5 * sc;
+        const rMale = 22.5 * sc;
+        addDetailedBarb(faces, -21, 70 * sc, rBarb, null, cutaway);
+        addChamferedHex(faces, -2, 22, rMale * 1.32, rBarb * 0.54, null, cutaway, 'chrome');
+        addMaleThreadEnd(faces, 22, 42, rMale, it.seat, null, cutaway);
+
+        dims.push({ a:[10, -rMale*1.32-4, 0], b:[10, rMale*1.32+4, 0], text:`Hex: ${it.hex}` });
+        dims.push({ a:[46, -rMale-4, 0], b:[46, rMale+4, 0], text:`Ext: ${it.dia}` });
+        dims.push({ a:[-60*sc, -rBarb-4, 0], b:[-60*sc, rBarb+4, 0], text:`Espiga: ${it.barb}` });
+      }
+      else if (it.shape === 'adapter') {
+        const rA = 20.5 * sc;
+        const rB = (it.endB === 'jic' ? 20.5 : 23.5) * sc;
+        if (it.angle === 0) {
+          addChamferedHex(faces, -13, 13, Math.max(rA, rB)*1.34, rA*0.46, null, cutaway, 'chrome');
+          addMaleThreadEnd(faces, 13, 40, rA, it.endA, null, cutaway);
+          const flipTx = p => rotZ(p, Math.PI);
+          addMaleThreadEnd(faces, 13, 40, rB, it.endB, flipTx, cutaway);
+
+          dims.push({ a:[36, -rA-4, 0], b:[36, rA+4, 0], text:`${it.endA.toUpperCase()}` });
+          dims.push({ a:[-36, -rB-4, 0], b:[-36, rB+4, 0], text:`${it.endB.toUpperCase()}` });
+          dims.push({ a:[0, Math.max(rA,rB)*1.34+14, 0], b:[0, Math.max(rA,rB)*1.34+14, 0], text:`Ø: ${it.dia}` });
+        } else {
+          // Real forged 90° hydraulic elbow body (swept forged bend + machined circular port bosses!)
+          const bendR = 23 * sc;
+          const rBody = 21.5 * sc;
+          const xEnd = 16;
+          addSweptElbow(faces, bendR, 90, rBody, rA*0.46, xEnd, 0, cutaway, 'forged');
+          // Machined X+ shoulder boss before JIC thread
+          addRevolvedSolid(faces,
+            [[xEnd - 2, rBody, 'forged'], [xEnd + 2, rA*1.16, 'steel'], [xEnd + 6, rA*1.16, 'chrome'], [xEnd + 7, rA*0.92, 'steelDark']],
+            [[xEnd - 2, rA*0.46], [xEnd + 7, rA*0.46]], 36, 'steel', 'bore', null, cutaway);
+          addMaleThreadEnd(faces, xEnd + 7, 42, rA, it.endA, null, cutaway);
+
+          // Downward port aligned seamlessly to the bottom of the 90° forged sweep
+          const downTx = (p) => { const r = rotZ(p, -Math.PI / 2); return [r[0] + (xEnd - bendR), r[1] - bendR, r[2]]; };
+          // Machined Y- shoulder boss
+          addRevolvedSolid(faces,
+            [[-2, rBody, 'forged'], [2, rB*1.15, 'steel'], [6, rB*1.15, 'chrome'], [7, rB*0.95, 'steelDark']],
+            [[-2, rB*0.46], [7, rB*0.46]], 36, 'steel', 'bore', downTx, cutaway);
+
+          if (it.hasOring) {
+            // Adjustable BSPP elbow: threaded neck + hex locknut + backup washer + BLACK O-RING + BSP thread!
+            addRevolvedSolid(faces, [[7, rB*0.96], [13, rB*0.96]], [[7, rB*0.46], [13, rB*0.46]], 36, 'thread', 'bore', downTx, cutaway);
+            addChamferedHex(faces, 13, 29, rB*1.40, rB*0.46, downTx, cutaway, 'chrome');
+            // Chamfered backup washer
+            addRevolvedSolid(faces,
+              [[29, rB*1.28, 'steelDark'], [32.5, rB*1.28, 'steel'], [33.5, rB*1.18, 'steelDark']],
+              [[29, rB*0.46], [33.5, rB*0.46]], 36, 'steelDark', 'bore', downTx, cutaway);
+            // Smooth rounded Black O-ring!
+            addRevolvedSolid(faces,
+              [[33.5, rB*1.02], [35, rB*1.18], [37, rB*1.22], [39, rB*1.18], [40.5, rB*1.02]],
+              [[33.5, rB*0.92], [40.5, rB*0.92]], 36, 'rubber', 'rubber', downTx, cutaway);
+            addMaleThreadEnd(faces, 40.5, 32, rB, 'bsp', downTx, cutaway);
+            dims.push({ a:[xEnd - bendR + rB*1.5 + 14, -bendR - 34, 0], b:[xEnd - bendR + rB*1.5 + 14, -bendR - 34, 0], text:'O-Ring + Contratuerca' });
+          } else {
+            addMaleThreadEnd(faces, 7, 44, rB, 'npt', downTx, cutaway);
+            dims.push({ a:[xEnd - bendR + rB + 18, -bendR - 34, 0], b:[xEnd - bendR + rB + 18, -bendR - 34, 0], text:'NPT 1/2" (sin O-ring)' });
+          }
+          dims.push({ a:[xEnd + 30, rA + 16, 0], b:[xEnd + 30, rA + 16, 0], text:`JIC 8 (19,0 mm)` });
+        }
+      }
+      else if (it.shape === 'coupler') {
+        // Female ISO 7241-A (left) + Male ISO 7241-A (right)
+        // Female hex port + knurled sliding sleeve + smooth tapered bevels
+        addChamferedHex(faces, -112, -82, 29, 18, null, cutaway, 'chrome');
+        const femOut = [
+          [-82, 27, 'steelDark'],
+          [-79, 34, 'steel'],
+          [-77, 35.5, 'chrome'],
+          [-74, 33.5, 'groove'], [-71, 35.5, 'chrome'], [-68, 33.5, 'groove'], [-65, 35.5, 'chrome'], [-62, 33.5, 'groove'], [-59, 35.5, 'chrome'],
+          [-39, 35.5, 'chrome'],
+          [-36, 33.5, 'steel'],
+          [-33, 28, 'steelDark'],
+          [-20, 28, 'chrome'],
+          [-18, 26, 'steel']
+        ];
+        const femIn = [[-82, 18, 'bore'], [-40, 18, 'bore'], [-20, 21, 'steelDark'], [-18, 23, 'steel']];
+        addRevolvedSolid(faces, femOut, femIn, 36, 'chrome', 'bore', null, cutaway);
+        // Internal brass/gold poppet valve visible in cutaway/inside
+        addRevolvedSolid(faces, [[-55, 11], [-40, 11], [-33, 6], [-29, 2]], [[-55, 0], [-29, 0]], 36, 'brass', 'brass', null, false);
+
+        // Male ISO 7241-A nipple (right) with smooth chamfered lead-in + ball-locking groove
+        const maleOut = [
+          [17, 7, 'brass'], [19, 11.5, 'brass'], [21, 13.5, 'steel'], [24, 16, 'chrome'], [43, 18, 'chrome'],
+          [45, 14.8, 'groove'], [52, 14.8, 'groove'], [54, 21.5, 'chrome'],
+          [56, 22.5, 'chrome'], [64, 22.5, 'steel'], [66, 21, 'steelDark']
+        ];
+        const maleIn = [[17, 5, 'bore'], [66, 14, 'bore']];
+        addRevolvedSolid(faces, maleOut, maleIn, 36, 'chrome', 'bore', null, cutaway);
+        addChamferedHex(faces, 66, 98, 28, 18, null, cutaway, 'chrome');
+
+        dims.push({ a:[-64, 44, 0], b:[-64, 44, 0], text:'Hembra (camisa)' });
+        dims.push({ a:[58, 36, 0],  b:[58, 36, 0],  text:'Macho (punta cono)' });
+        dims.push({ a:[-98, -36, 0], b:[82, -36, 0], text:`Rosca: G 1/2" (${it.dia})` });
+      }
+      else if (it.shape === 'oring') {
+        const R = 52 * sc, r = 10.5 * sc;
+        const mS = 52, nS = 20;
+        const rings = [];
+        for (let i = 0; i < mS; i++) {
+          const u = (i / mS) * Math.PI * 2;
+          const cu = Math.cos(u), su = Math.sin(u);
+          const ring = [];
+          for (let j = 0; j < nS; j++) {
+            const v = (j / nS) * Math.PI * 2;
+            ring.push([(R + r*Math.cos(v))*cu, r*Math.sin(v), (R + r*Math.cos(v))*su]);
+          }
+          rings.push(ring);
+        }
+        for (let i = 0; i < mS; i++) {
+          const i2 = (i + 1) % mS;
+          for (let j = 0; j < nS; j++) {
+            const j2 = (j + 1) % nS;
+            faces.push({ pts:[rings[i][j], rings[i2][j], rings[i2][j2], rings[i][j2]], mat:'rubber' });
+          }
+        }
+        dims.push({ a:[-(R-r), 0, 0], b:[R-r, 0, 0], text:`Int: ${it.dia}` });
+        dims.push({ a:[-(R+r), 24, 0], b:[R+r, 24, 0], text:`Ext: ${it.barb}` });
+      }
+
+      return { faces, dims };
+    }
+
+    function draw3D() {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = cv.getBoundingClientRect();
+      const W = rect.width || 560, H = rect.height || 360;
+      if (cv.width !== Math.round(W*dpr) || cv.height !== Math.round(H*dpr)) {
+        cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr);
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const s = getComputedStyle(document.documentElement);
+      const isLight = document.documentElement.classList.contains('light') ||
+                      s.getPropertyValue('--background').trim().startsWith('#f');
+      const cardBg = s.getPropertyValue('--card').trim() || (isLight ? '#ffffff' : '#18181b');
+      const fgCol  = s.getPropertyValue('--foreground').trim() || (isLight ? '#18181b' : '#f4f4f5');
+      const dimCol = isLight ? '#d97706' : '#fbbf24';
+      const pillBg = isLight ? 'rgba(255,255,255,0.92)' : 'rgba(20,20,26,0.88)';
+
+      // Subtle radial studio backdrop
+      const grad = ctx.createRadialGradient(W*0.5, H*0.44, 15, W*0.5, H*0.5, Math.max(W,H)*0.65);
+      grad.addColorStop(0, isLight ? '#f8fafc' : '#27272f');
+      grad.addColorStop(1, cardBg);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle blueprint grid
+      ctx.strokeStyle = isLight ? 'rgba(0,0,0,0.045)' : 'rgba(255,255,255,0.045)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < W; x += 36) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+      for (let y = 0; y < H; y += 36) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+
+      // Grounded studio soft floor shadow
+      ctx.save();
+      ctx.translate(W * 0.5, H * 0.78);
+      ctx.scale(1, 0.24);
+      const shR = Math.min(W, H) * 0.34 * Math.min(1.3, ui.zoom);
+      const shG = ctx.createRadialGradient(0, 0, shR * 0.08, 0, 0, shR);
+      shG.addColorStop(0, isLight ? 'rgba(15,23,42,0.16)' : 'rgba(0,0,0,0.44)');
+      shG.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = shG;
+      ctx.beginPath(); ctx.arc(0, 0, shR, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      const it = currentItem();
+      const cacheKey = `${it.id}|${ui.cutaway ? 1 : 0}`;
+      if (!draw3D._cache || draw3D._cache.key !== cacheKey) {
+        draw3D._cache = { key: cacheKey, data: buildModel(it, ui.cutaway) };
+      }
+      const { faces, dims } = draw3D._cache.data;
+      const fov = 440 * ui.zoom * (Math.min(W, H) / 340);
+
+      const toView = (p) => rotX(rotY(p, ui.yaw), ui.pitch);
+      const projV = (v) => {
+        const z = 360 - v[2];
+        const sc = fov / Math.max(60, z);
+        return { x: W*0.5 + v[0]*sc, y: H*0.48 - v[1]*sc, z: v[2] };
+      };
+
+      const renderList = [];
+      for (const f of faces) {
+        const vs = f.pts.map(toView);
+        const ps = vs.map(projV);
+        let zSum = 0; for (const q of ps) zSum += q.z;
+        const nV = norm3(cross3(sub3(vs[1], vs[0]), sub3(vs[2], vs[0])));
+        // Ensure double-sided lighting feels natural on thin edges
+        const nLit = nV[2] < 0 ? [-nV[0], -nV[1], -nV[2]] : nV;
+        renderList.push({
+          ps,
+          z: zSum / ps.length,
+          fill: shadeMat(f.mat, nLit),
+          isCut: !!f.isCut
+        });
+      }
+      renderList.sort((a, b) => a.z - b.z);
+
+      for (const poly of renderList) {
+        ctx.beginPath();
+        ctx.moveTo(poly.ps[0].x, poly.ps[0].y);
+        for (let i = 1; i < poly.ps.length; i++) ctx.lineTo(poly.ps[i].x, poly.ps[i].y);
+        ctx.closePath();
+        ctx.fillStyle = poly.fill;
+        ctx.fill();
+        ctx.strokeStyle = poly.isCut ? 'rgba(124,45,18,0.65)' : poly.fill;
+        ctx.lineWidth = poly.isCut ? 1.1 : 0.9;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+      }
+
+      // Floating 3D caliper dimension callouts
+      if (ui.showDims) {
+        ctx.save();
+        for (const d of dims) {
+          const pA = projV(toView(d.a));
+          const pB = projV(toView(d.b));
+          const dist = Math.hypot(pB.x - pA.x, pB.y - pA.y);
+          if (dist > 6) {
+            ctx.strokeStyle = dimCol;
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath(); ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y); ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = dimCol;
+            for (const q of [pA, pB]) { ctx.beginPath(); ctx.arc(q.x, q.y, 3, 0, Math.PI*2); ctx.fill(); }
+          }
+          const mx = (pA.x + pB.x)/2, my = (pA.y + pB.y)/2;
+          ctx.font = '600 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+          const tw = ctx.measureText(d.text).width;
+          ctx.fillStyle = pillBg;
+          ctx.strokeStyle = dimCol;
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.roundRect(mx - tw/2 - 6, my - 10, tw + 12, 20, 5); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = fgCol;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(d.text, mx, my + 0.5);
+        }
+        ctx.restore();
+      }
+    }
+
+    // Event wiring
+    document.getElementById('searchBox').oninput = (e) => { ui.query = e.target.value; renderList(); };
+    document.querySelectorAll('.st-btn').forEach(b => {
+      b.onclick = () => { ui.status = b.dataset.st; renderCats(); renderList(); };
+    });
+    document.getElementById('btnBackMobile').onclick = () => { ui.mobileDetail = false; syncPanes(); };
+    document.getElementById('btnToggleCheck').onclick = () => {
+      const it = currentItem();
+      checked[it.id] = !checked[it.id];
+      saveChecks(); updateProgress(); renderList(); renderDetail();
+    };
+    document.getElementById('btnReset').onclick = () => {
+      checked = {}; saveChecks(); updateProgress(); renderList(); renderDetail();
+    };
+    document.getElementById('btnPrev').onclick = () => {
+      const list = filteredItems();
+      const idx = list.findIndex(i => i.id === ui.selectedId);
+      if (list.length) { ui.selectedId = list[(idx - 1 + list.length) % list.length].id; renderList(); renderDetail(); draw3D(); }
+    };
+    document.getElementById('btnNext').onclick = () => {
+      const list = filteredItems();
+      const idx = list.findIndex(i => i.id === ui.selectedId);
+      if (list.length) { ui.selectedId = list[(idx + 1) % list.length].id; renderList(); renderDetail(); draw3D(); }
+    };
+    document.querySelectorAll('.cam-btn').forEach(b => {
+      b.onclick = () => {
+        ui.autoSpin = false; syncToolBtns();
+        const c = b.dataset.cam;
+        if (c === 'iso')    { ui.yaw = -0.62; ui.pitch = 0.30; ui.zoom = 1.0; }
+        if (c === 'inside') { ui.yaw = -1.52; ui.pitch = 0.06; ui.zoom = 1.38; }
+        if (c === 'side')   { ui.yaw = 0.0;   ui.pitch = 0.04; ui.zoom = 1.0; }
+        draw3D();
+      };
+    });
+    document.getElementById('btnCut').onclick = () => { ui.cutaway = !ui.cutaway; syncToolBtns(); draw3D(); };
+    document.getElementById('btnDims').onclick = () => { ui.showDims = !ui.showDims; syncToolBtns(); draw3D(); };
+    document.getElementById('btnSpin').onclick = () => { ui.autoSpin = !ui.autoSpin; syncToolBtns(); };
+    document.getElementById('btnZIn').onclick = () => { ui.zoom = Math.min(2.1, ui.zoom + 0.18); draw3D(); };
+    document.getElementById('btnZOut').onclick = () => { ui.zoom = Math.max(0.6, ui.zoom - 0.18); draw3D(); };
+
+    let drag = false, lx = 0, ly = 0;
+    cv.addEventListener('pointerdown', e => { drag = true; ui.autoSpin = false; syncToolBtns(); lx = e.clientX; ly = e.clientY; cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointermove', e => {
+      if (!drag) return;
+      ui.yaw += (e.clientX - lx) * 0.011;
+      ui.pitch = Math.max(-1.45, Math.min(1.45, ui.pitch + (e.clientY - ly) * 0.011));
+      lx = e.clientX; ly = e.clientY;
+      draw3D();
+    });
+    cv.addEventListener('pointerup', () => { drag = false; });
+    cv.addEventListener('wheel', e => {
+      e.preventDefault();
+      ui.zoom = Math.max(0.6, Math.min(2.1, ui.zoom - e.deltaY * 0.001));
+      draw3D();
+    }, { passive: false });
+
+    function loop() {
+      if (ui.autoSpin) { ui.yaw += 0.013; draw3D(); }
+      requestAnimationFrame(loop);
+    }
+
+    const btnTheme = document.getElementById('btnTheme');
+    if (localStorage.getItem('robur_cat3d_theme') === 'light') {
+      document.documentElement.classList.add('light');
+      btnTheme.textContent = '🌙';
+    }
+    btnTheme.onclick = () => {
+      const isLight = document.documentElement.classList.toggle('light');
+      btnTheme.textContent = isLight ? '🌙' : '☀️';
+      localStorage.setItem('robur_cat3d_theme', isLight ? 'light' : 'dark');
+      draw3D();
+    };
+
+    window.addEventListener('resize', () => { syncPanes(); draw3D(); });
+    window.addEventListener('themechange', draw3D);
+
+    updateProgress();
+    renderCats();
+    renderList();
+    renderDetail();
+    syncToolBtns();
+    syncPanes();
+    draw3D();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
