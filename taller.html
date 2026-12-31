@@ -91,7 +91,7 @@
       padding-bottom: 84px;
       -webkit-font-smoothing: antialiased;
     }
-    @media (min-width: 1024px) { body { padding-bottom: 36px; } }
+    @media (min-width: 1024px) { body { padding-bottom: 92px; } }
 
     button, input, select, textarea { font: inherit; color: inherit; }
     button { cursor: pointer; border: none; background: none; }
@@ -106,6 +106,12 @@
     @keyframes floatGentle {
       0%, 100% { transform: translateY(0px); }
       50%      { transform: translateY(-4px); }
+    }
+    @keyframes cartBump {
+      0%   { transform: scale(1); }
+      30%  { transform: scale(1.11) translateY(-5px); }
+      65%  { transform: scale(0.97) translateY(0); }
+      100% { transform: scale(1); }
     }
     @keyframes pricePop {
       0%   { transform: scale(1); }
@@ -123,6 +129,7 @@
     }
     .tab-view:not(.hidden) { animation: panelIn 0.28s var(--spring) both; }
     .pop-anim { animation: pricePop 0.28s var(--spring); }
+    .bump-anim { animation: cartBump 0.42s var(--spring) !important; }
     .shake-anim { animation: shakeX 0.36s ease; }
 
     /* Layout Helpers */
@@ -318,7 +325,7 @@
 
     /* Grids (all minmax(0,...) to prevent grid blowout) */
     .pos-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; }
-    @media (min-width: 1040px) { .pos-grid { grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr); } }
+    @media (min-width: 1040px) { .pos-grid { grid-template-columns: minmax(0, 1.24fr) minmax(0, 1fr); } }
 
     .grid-2 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
     @media (min-width: 640px) { .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -371,46 +378,58 @@
     .hose-btn-price { font-size: 12px; font-family: var(--mono); color: var(--accent); font-weight: 800; }
     .hose-btn-stock { font-size: 10.5px; color: var(--muted); }
 
+    /* Live Sticky Hose Preview Panel (Right Column on Desktop) */
+    .preview-sticky { position: static; }
+    .preview-sticky.pad.stack { padding: 14px 16px; gap: 10px; }
+    @media (min-width: 1040px) {
+      .preview-sticky {
+        position: sticky; top: 76px;
+        max-height: calc(100vh - 156px);
+        overflow-y: auto;
+        scrollbar-width: thin;
+      }
+    }
+
     /* Live SVG Hose Stage */
     .hose-stage {
       background: linear-gradient(180deg, #14171D 0%, #0E1015 100%);
       border: 1px solid rgba(255,255,255,0.08);
       border-radius: 14px;
-      padding: 11px 14px 10px;
+      padding: 10px 13px 8px;
       color: #F5F2EB;
       overflow: hidden;
       box-shadow: inset 0 2px 14px rgba(0,0,0,0.55);
     }
     .hose-stage-head {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-      gap: 6px; margin-bottom: 6px; font-size: 11.5px;
+      gap: 6px; margin-bottom: 5px; font-size: 11px;
     }
-    .hose-stage svg { width: 100%; max-width: 100%; height: auto; display: block; max-height: 146px; }
+    .hose-stage svg { width: 100%; max-width: 100%; height: auto; display: block; max-height: 128px; }
 
-    /* Live 4-Piece Visual Component Strip (Manguera + Férula + Punta A + Punta B) */
+    /* Live 4-Piece Visual Component Strip (Compact 2x2 horizontal cards inside Sticky Preview) */
     .comp-strip {
       display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
     }
-    @media (min-width: 640px) { .comp-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    @media (max-width: 440px) { .comp-strip { grid-template-columns: minmax(0, 1fr); } }
     .comp-card {
       background: var(--surf); border: 1px solid var(--border); border-radius: 11px;
-      padding: 6px; display: flex; flex-direction: column; gap: 5px; cursor: pointer;
+      padding: 6px 8px; display: flex; flex-direction: row; align-items: center; gap: 9px; cursor: pointer;
       transition: transform 0.22s var(--spring), border-color 0.18s, box-shadow 0.22s;
+      min-width: 0;
     }
-    .comp-card:hover { transform: translateY(-3px); border-color: var(--accent); box-shadow: 0 10px 20px -8px rgba(0,0,0,0.5); }
+    .comp-card:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 10px 20px -8px rgba(0,0,0,0.5); }
     .comp-img {
-      width: 100%; aspect-ratio: 4/3; border-radius: 8px; overflow: hidden;
-      background: var(--stage-bg); position: relative;
+      width: 56px; height: 44px; flex: 0 0 56px; border-radius: 8px; overflow: hidden;
+      background: var(--stage-bg); position: relative; border: 1px solid var(--border);
     }
     .comp-img img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.35s var(--spring); }
     .comp-card:hover .comp-img img { transform: scale(1.08); }
+    .comp-meta { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px; }
     .comp-tag {
-      position: absolute; top: 5px; left: 5px;
-      background: rgba(13, 15, 19, 0.82); backdrop-filter: blur(6px);
-      color: #F5F2EB; font-size: 9.5px; font-weight: 800; font-family: var(--mono);
-      padding: 2px 6px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.12);
+      font-size: 9.5px; font-weight: 800; font-family: var(--mono);
+      color: var(--accent); letter-spacing: 0.03em; text-transform: uppercase;
     }
-    .comp-lbl { font-size: 11px; font-weight: 700; line-height: 1.25; }
+    .comp-lbl { font-size: 11.5px; font-weight: 700; line-height: 1.25; }
     .comp-sub { font-size: 10px; color: var(--muted); font-family: var(--mono); }
 
     /* Panel Padding & Sections */
@@ -435,10 +454,52 @@
       box-shadow: 0 6px 14px -4px rgba(244,170,54,0.45); transform: translateY(-1px);
     }
 
-    /* Cart Sticky */
-    .cart-sticky { position: static; }
-    @media (min-width: 1040px) { .cart-sticky { position: sticky; top: 78px; } }
-    .cart-list { display: flex; flex-direction: column; gap: 7px; max-height: 300px; overflow-y: auto; }
+    /* Topbar Cart Pill Badge */
+    .cart-top-badge {
+      min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px;
+      background: var(--surf-2); color: var(--muted); font-family: var(--mono); font-weight: 900; font-size: 11px;
+      display: inline-flex; align-items: center; justify-content: center;
+      transition: background 0.18s, color 0.18s;
+    }
+    .btn-cart-top.has-items { border-color: rgba(244, 170, 54, 0.55); background: var(--warn-bg); }
+    .btn-cart-top.has-items .cart-top-badge { background: var(--accent); color: var(--accent-fg); }
+    @media (max-width: 520px) { .hide-xs { display: none; } }
+
+    /* Slide-Over Cart Drawer (Pedido Actual) */
+    .cart-drawer-bg {
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(5, 7, 10, 0.68);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      display: flex; justify-content: flex-end;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.24s ease;
+    }
+    .cart-drawer-bg.open { opacity: 1; pointer-events: auto; }
+    .cart-drawer {
+      width: 100%; max-width: 460px; height: 100dvh;
+      background: var(--card); border-left: 1px solid var(--border-strong);
+      box-shadow: -24px 0 64px rgba(0, 0, 0, 0.58);
+      display: flex; flex-direction: column;
+      transform: translateX(100%);
+      transition: transform 0.3s var(--spring);
+      min-width: 0;
+    }
+    .cart-drawer-bg.open .cart-drawer { transform: translateX(0); }
+    .cart-drawer-head {
+      padding: 16px 18px 13px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      flex-shrink: 0;
+    }
+    .cart-drawer-body {
+      flex: 1; overflow-y: auto; padding: 14px 18px;
+      display: flex; flex-direction: column; gap: 13px; min-height: 0;
+    }
+    .cart-drawer-foot {
+      flex-shrink: 0; padding: 13px 18px 16px; border-top: 1px solid var(--border);
+      background: var(--card); display: flex; flex-direction: column; gap: 10px;
+    }
+    .cart-list { display: flex; flex-direction: column; gap: 7px; }
     .cart-row {
       background: var(--surf); border: 1px solid var(--border); border-radius: 11px;
       padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -555,28 +616,42 @@
     }
     .loose-item:hover { transform: translateY(-1.5px); border-color: var(--border-strong); }
 
-    /* Floating Quick Cart Dock */
+    /* Floating Quick Cart Dock (Always-accessible Pedido Actual) */
     .floating-cart {
-      position: fixed; right: 20px; bottom: 22px; z-index: 48;
-      display: flex; align-items: center; gap: 12px;
-      padding: 11px 16px; border-radius: 99px;
+      position: fixed; right: 22px; bottom: 20px; z-index: 48;
+      display: flex; align-items: center; gap: 11px;
+      padding: 10px 16px; border-radius: 99px;
       background: linear-gradient(135deg, #181C24, #101319);
       color: #F5F2EB;
-      border: 1.5px solid rgba(244, 170, 54, 0.55);
-      box-shadow: 0 18px 40px -8px rgba(0,0,0,0.72), 0 0 0 4px rgba(244, 170, 54, 0.12);
+      border: 1.5px solid rgba(244, 170, 54, 0.58);
+      box-shadow: 0 18px 40px -8px rgba(0,0,0,0.72), 0 0 0 4px rgba(244, 170, 54, 0.14);
       cursor: pointer;
       animation: floatGentle 3.2s ease-in-out infinite;
-      transition: transform 0.22s var(--spring), box-shadow 0.22s ease;
+      transition: transform 0.22s var(--spring), box-shadow 0.22s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+    .floating-cart.is-empty {
+      background: var(--card-hi);
+      color: var(--fg);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-float);
+      animation: none;
     }
     .floating-cart:hover {
       animation: none; transform: translateY(-4px) scale(1.03);
+      border-color: var(--accent);
       box-shadow: 0 22px 44px -8px rgba(0,0,0,0.8), 0 0 0 5px rgba(244, 170, 54, 0.22);
     }
+    .floating-cart:active { transform: translateY(-1px) scale(0.98); }
     .fc-count {
       min-width: 26px; height: 26px; padding: 0 7px; border-radius: 99px;
       background: var(--accent); color: #121316; font-family: var(--mono); font-weight: 900; font-size: 12px;
       display: inline-flex; align-items: center; justify-content: center;
+      transition: background 0.2s, color 0.2s;
     }
+    .floating-cart.is-empty .fc-count {
+      background: var(--surf-2); color: var(--muted);
+    }
+    .floating-cart.is-empty #fcTotal { color: var(--muted) !important; }
     @media (max-width: 1023px) {
       .floating-cart { bottom: 72px; right: 14px; padding: 9px 14px; }
     }
@@ -656,16 +731,21 @@
     }
 
     /* Toast */
+    @keyframes toastIn {
+      from { opacity: 0; transform: translate(-50%, -10px) scale(0.97); }
+      to   { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    }
     .toast {
-      position: fixed; top: 74px; right: 18px; z-index: 85;
-      padding: 11px 16px; border-radius: 12px; font-size: 12.5px; font-weight: 700;
-      box-shadow: 0 16px 34px rgba(0,0,0,0.5); max-width: 350px;
+      position: fixed; top: 72px; left: 50%; transform: translateX(-50%); z-index: 85;
+      padding: 10px 18px; border-radius: 12px; font-size: 12.5px; font-weight: 700;
+      box-shadow: 0 16px 34px rgba(0,0,0,0.5); max-width: min(420px, calc(100vw - 24px));
       background: #064E3B; color: #ECFDF5; border: 1px solid #10B981;
-      animation: modalIn 0.22s var(--spring) both;
+      animation: toastIn 0.22s var(--spring) both;
+      text-align: center;
     }
     .toast.err { background: #7F1D1D; color: #FEF2F2; border-color: #EF4444; }
     @media (max-width: 640px) {
-      .toast { top: 70px; left: 12px; right: 12px; max-width: none; }
+      .toast { top: 70px; width: calc(100vw - 24px); max-width: none; }
       .pad { padding: 13px; }
       .container { padding: 11px 11px; }
       .topbar-in { padding: 0 12px; }
@@ -697,7 +777,7 @@
     .img-upload-preview img { width: 100%; height: 100%; object-fit: cover; }
 
     @media print {
-      .topbar, .nav-mobile, .container, .toast, .floating-cart { display: none !important; }
+      .topbar, .nav-mobile, .container, .toast, .floating-cart, .cart-drawer-bg { display: none !important; }
       #modalReceipt { position: static; background: #fff; padding: 0; }
       #modalReceipt .modal { box-shadow: none; border: none; max-width: 100%; }
       #modalReceipt .no-print { display: none !important; }
@@ -741,6 +821,9 @@
       </nav>
 
       <div class="top-actions">
+        <button id="btnTopCart" type="button" class="btn btn-ghost btn-sm btn-cart-top" title="Abrir Pedido Actual" aria-label="Abrir Pedido Actual">
+          🧾 <span class="hide-xs">Pedido</span> <span id="topCartCount" class="cart-top-badge">0</span>
+        </button>
         <button id="btnCloud" type="button" class="btn btn-primary btn-sm">☁️ Nube</button>
         <button id="btnTheme" type="button" class="btn btn-ghost btn-sm" title="Cambiar tema claro/oscuro">☀️</button>
       </div>
@@ -749,14 +832,14 @@
 
   <div id="toast" class="toast hidden"></div>
 
-  <!-- Floating Quick Cart Pill -->
-  <button id="floatingCart" type="button" class="floating-cart hidden" aria-label="Ir al pedido actual">
+  <!-- Floating Pedido Actual Dock Button (Opens Slide-Over Drawer) -->
+  <button id="floatingCart" type="button" class="floating-cart is-empty" aria-label="Abrir pedido actual" aria-controls="cartDrawer">
     <span class="fc-count" id="fcCount">0</span>
     <div style="text-align:left;line-height:1.2">
-      <div style="font-size:10px;opacity:0.75;font-weight:700">PEDIDO ACTUAL</div>
+      <div style="font-size:10px;opacity:0.78;font-weight:800;letter-spacing:0.03em">🧾 PEDIDO ACTUAL</div>
       <div id="fcTotal" class="mono extra" style="font-size:14.5px;color:#F4AA36">$0</div>
     </div>
-    <span style="font-size:13px;font-weight:800">→</span>
+    <span style="font-size:13px;font-weight:800;opacity:0.85">↗</span>
   </button>
 
   <main class="container">
@@ -774,28 +857,15 @@
     <!-- ==================== TAB 1: POS / ARMAR Y VENDER (100% LIMPIO SIN GANANCIAS) ==================== -->
     <section id="view-pos" class="tab-view">
       <div class="pos-grid">
-        <!-- LEFT COLUMN -->
+        <!-- LEFT COLUMN: CONFIGURATION CONTROLS + LOOSE PARTS -->
         <div class="stack">
           <div class="card pad stack">
             <div class="sec-head" style="margin-bottom:0">
               <div>
                 <h1 class="sec-title">⚡ Armador Rápido de Manguera</h1>
-                <p class="sec-sub">Elige manguera, largo y las 2 puntas · La férula, foto real y Ø de prensado salen solos</p>
+                <p class="sec-sub">Configura aquí · La vista en vivo, fotos reales y Ø de prensado se mantienen fijos a la derecha</p>
               </div>
-              <span id="crimpPill" class="badge badge-amber">Ø 24,5 mm</span>
             </div>
-
-            <!-- LIVE SVG HOSE PREVIEW -->
-            <div class="hose-stage">
-              <div class="hose-stage-head">
-                <span id="svgTitle" class="mono bold" style="color:#F4AA36">1/2" 4SP · 100 cm · WP 415 BAR</span>
-                <span id="svgCrimp" class="mono" style="color:#DEC478">Ø Prensado: Verificar tabla 4SP</span>
-              </div>
-              <svg id="hoseSvg" viewBox="0 0 640 138" aria-label="Diagrama en vivo de la manguera armada"></svg>
-            </div>
-
-            <!-- LIVE 4-PIECE STUDIO PHOTO STRIP (VISUAL CHECK FOR COUNTER) -->
-            <div id="compStrip" class="comp-strip" aria-label="Vista fotográfica de piezas seleccionadas"></div>
 
             <!-- Step 1: Hose buttons -->
             <div>
@@ -856,28 +926,14 @@
               </div>
             </div>
 
-            <!-- Spiral + Preview Price (CLEAN — NO COST/PROFIT!) + Add -->
-            <div class="surf" style="padding:13px 14px">
-              <div class="row-between" style="margin-bottom:10px">
+            <!-- Step 5: Spiral option -->
+            <div class="surf" style="padding:11px 13px">
+              <div class="row-between">
                 <label class="chk-lbl">
                   <input id="chkSpiral" type="checkbox" />
-                  <span>Agregar <b>espiral protector</b> del mismo largo</span>
+                  <span>5. Agregar <b>espiral protector</b> del mismo largo</span>
                 </label>
                 <select id="spiralSelect" class="inp inp-sm hidden" style="flex:1 1 200px;max-width:100%"></select>
-              </div>
-              <div class="divider"></div>
-              <div class="row-between" style="margin-top:9px">
-                <div>
-                  <div class="muted" style="font-size:11.5px">Valor estimado de esta manguera (con prensado e IVA):</div>
-                  <div class="row" style="align-items:baseline;gap:10px;margin-top:2px">
-                    <span id="prevTotal" class="mono extra accent" style="font-size:25px;letter-spacing:-0.02em">$0</span>
-                    <span id="prevNetTag" class="badge">Neto: $0</span>
-                  </div>
-                  <div id="prevBreakdown" class="muted mono" style="font-size:11px;margin-top:3px"></div>
-                </div>
-                <button id="btnAddHose" type="button" class="btn btn-primary" style="padding:12px 18px;font-size:13.5px">
-                  + Agregar Manguera al Pedido
-                </button>
               </div>
             </div>
           </div>
@@ -899,73 +955,48 @@
           </div>
         </div>
 
-        <!-- RIGHT COLUMN: CART (100% CLEAN COUNTER VIEW) -->
-        <div id="cartCard" class="card pad stack cart-sticky">
-          <div class="row-between" style="border-bottom:1px solid var(--border);padding-bottom:11px">
+        <!-- RIGHT COLUMN: ALWAYS-VISIBLE STICKY LIVE HOSE CONFIGURATION -->
+        <aside id="previewCard" class="card pad stack preview-sticky" aria-label="Vista en vivo de la manguera">
+          <div class="sec-head" style="margin-bottom:0">
             <div>
-              <h2 class="sec-title">🧾 Pedido Actual</h2>
-              <div id="cartSubtitle" class="sec-sub">0 línea(s) en el pedido</div>
+              <h2 class="sec-title">🔧 Vista en Vivo</h2>
+              <p class="sec-sub">Se actualiza al instante · Toca cualquier foto para ampliar</p>
             </div>
-            <button id="btnClearCart" type="button" class="btn btn-danger btn-sm">Vaciar</button>
+            <span id="crimpPill" class="badge badge-amber">Ø 24,5 mm</span>
           </div>
 
-          <div id="cartList" class="cart-list"></div>
+          <!-- LIVE SVG HOSE PREVIEW -->
+          <div class="hose-stage">
+            <div class="hose-stage-head">
+              <span id="svgTitle" class="mono bold" style="color:#F4AA36">1/2" 4SP · 100 cm · WP 415 BAR</span>
+              <span id="svgCrimp" class="mono" style="color:#DEC478">Ø Prensado: Verificar tabla 4SP</span>
+            </div>
+            <svg id="hoseSvg" viewBox="0 0 640 138" aria-label="Diagrama en vivo de la manguera armada"></svg>
+          </div>
 
-          <!-- Prensado + Extras -->
-          <div class="surf" style="padding:11px 12px;display:flex;flex-direction:column;gap:9px">
-            <div class="row-between">
-              <span class="bold" style="font-size:12.5px">Prensado / Armado (neto)</span>
-              <div class="row" style="gap:5px">
-                <span class="muted mono">$</span>
-                <input id="cartCrimp" type="number" step="500" min="0" value="0" class="inp inp-sm mono bold" style="width:96px;text-align:right" />
+          <!-- LIVE 4-PIECE STUDIO PHOTO STRIP (COMPACT 2x2) -->
+          <div id="compStrip" class="comp-strip" aria-label="Vista fotográfica de piezas seleccionadas"></div>
+
+          <!-- LIVE PRICE & QUICK ACTIONS (CLEAN — NO COST/PROFIT!) -->
+          <div class="surf" style="padding:13px 14px;display:flex;flex-direction:column;gap:10px">
+            <div>
+              <div class="muted" style="font-size:11.5px">Valor estimado de esta manguera (con prensado e IVA):</div>
+              <div class="row-between" style="align-items:baseline;margin-top:2px">
+                <span id="prevTotal" class="mono extra accent" style="font-size:27px;letter-spacing:-0.02em">$0</span>
+                <span id="prevNetTag" class="badge">Neto: $0</span>
               </div>
+              <div id="prevBreakdown" class="muted mono" style="font-size:11px;margin-top:3px"></div>
             </div>
-            <div class="row" style="flex-wrap:wrap;gap:12px">
-              <label class="chk-lbl"><input id="chkFreq" type="checkbox" /> <span>Cliente frecuente (-<span id="lblDisc">10</span>%)</span></label>
-              <label class="chk-lbl"><input id="chkUrg"  type="checkbox" /> <span>Urgencia (+$<span id="lblUrg">15.000</span>)</span></label>
-              <label class="chk-lbl"><input id="chkFld"  type="checkbox" /> <span>Terreno (+$<span id="lblFld">25.000</span>)</span></label>
-            </div>
-          </div>
-
-          <!-- Customer Data -->
-          <div class="form-grid">
-            <input id="custName" type="text" class="inp inp-sm span-2" placeholder="Nombre cliente o empresa (opcional)" />
-            <input id="custPhone" type="text" class="inp inp-sm" placeholder="WhatsApp (+569...)" />
-            <input id="custMachine" type="text" class="inp inp-sm" placeholder="Máquina (ej. Garra, Retro)" />
-            <select id="payMethod" class="inp inp-sm">
-              <option value="efectivo">💵 Efectivo</option>
-              <option value="transferencia">🏦 Transferencia</option>
-              <option value="debito">💳 Débito</option>
-              <option value="credito">💳 Crédito</option>
-              <option value="cuenta_corriente">📋 Cuenta Corriente</option>
-            </select>
-            <select id="docType" class="inp inp-sm">
-              <option value="boleta">🧾 Boleta</option>
-              <option value="factura">📄 Factura</option>
-              <option value="interno">📝 Comprobante interno</option>
-            </select>
-          </div>
-
-          <!-- Totals (CLEAN — NO PROFIT LEAK) -->
-          <div class="totals-box">
-            <div class="row-between" style="font-size:12.5px">
-              <span class="muted">Subtotal Neto</span>
-              <span id="sumNet" class="mono bold">$0</span>
-            </div>
-            <div class="row-between" style="font-size:12.5px">
-              <span class="muted">IVA (19%)</span>
-              <span id="sumIva" class="mono bold">$0</span>
-            </div>
-            <div class="total-big">
-              <span class="extra" style="font-size:14px">TOTAL A COBRAR</span>
-              <span id="sumTotal" class="val">$0</span>
+            <div class="stack" style="gap:7px">
+              <button id="btnAddHose" type="button" class="btn btn-primary btn-lg">
+                + Agregar Manguera al Pedido
+              </button>
+              <button id="btnOpenCartFromPreview" type="button" class="btn btn-ghost btn-sm hidden" style="width:100%">
+                🧾 Ver Pedido Actual (0) · $0 →
+              </button>
             </div>
           </div>
-
-          <button id="btnCheckout" type="button" class="btn btn-ok btn-lg" disabled>
-            ✅ Registrar Venta y Descontar Stock
-          </button>
-        </div>
+        </aside>
       </div>
     </section>
 
@@ -1264,6 +1295,85 @@
     <button type="button" data-tab="sales"   class="nav-m-btn"><span class="ico">📊</span><span>Ventas</span></button>
     <button type="button" data-tab="vault"   class="nav-m-btn" id="navVaultMob"><span class="ico">🔒</span><span>Finanzas</span></button>
   </nav>
+
+  <!-- ==================== SLIDE-OVER DRAWER: PEDIDO ACTUAL (100% CLEAN COUNTER VIEW) ==================== -->
+  <div id="cartDrawerBg" class="cart-drawer-bg" aria-hidden="true">
+    <aside id="cartDrawer" class="cart-drawer" role="dialog" aria-modal="true" aria-labelledby="cartDrawerTitle">
+      <div id="cartCard" style="display:flex;flex-direction:column;height:100%;min-height:0">
+        <div class="cart-drawer-head">
+          <div>
+            <h2 id="cartDrawerTitle" class="sec-title">🧾 Pedido Actual</h2>
+            <div id="cartSubtitle" class="sec-sub">0 línea(s) en el pedido</div>
+          </div>
+          <div class="row" style="gap:6px">
+            <button id="btnClearCart" type="button" class="btn btn-danger btn-sm">Vaciar</button>
+            <button id="btnCloseCart" type="button" class="modal-close" aria-label="Cerrar pedido">×</button>
+          </div>
+        </div>
+
+        <div class="cart-drawer-body">
+          <div id="cartList" class="cart-list"></div>
+
+          <!-- Prensado + Extras -->
+          <div class="surf" style="padding:11px 12px;display:flex;flex-direction:column;gap:9px">
+            <div class="row-between">
+              <span class="bold" style="font-size:12.5px">Prensado / Armado (neto)</span>
+              <div class="row" style="gap:5px">
+                <span class="muted mono">$</span>
+                <input id="cartCrimp" type="number" step="500" min="0" value="0" class="inp inp-sm mono bold" style="width:96px;text-align:right" />
+              </div>
+            </div>
+            <div class="row" style="flex-wrap:wrap;gap:12px">
+              <label class="chk-lbl"><input id="chkFreq" type="checkbox" /> <span>Cliente frecuente (-<span id="lblDisc">10</span>%)</span></label>
+              <label class="chk-lbl"><input id="chkUrg"  type="checkbox" /> <span>Urgencia (+$<span id="lblUrg">15.000</span>)</span></label>
+              <label class="chk-lbl"><input id="chkFld"  type="checkbox" /> <span>Terreno (+$<span id="lblFld">25.000</span>)</span></label>
+            </div>
+          </div>
+
+          <!-- Customer Data -->
+          <div class="form-grid">
+            <input id="custName" type="text" class="inp inp-sm span-2" placeholder="Nombre cliente o empresa (opcional)" />
+            <input id="custPhone" type="text" class="inp inp-sm" placeholder="WhatsApp (+569...)" />
+            <input id="custMachine" type="text" class="inp inp-sm" placeholder="Máquina (ej. Garra, Retro)" />
+            <select id="payMethod" class="inp inp-sm">
+              <option value="efectivo">💵 Efectivo</option>
+              <option value="transferencia">🏦 Transferencia</option>
+              <option value="debito">💳 Débito</option>
+              <option value="credito">💳 Crédito</option>
+              <option value="cuenta_corriente">📋 Cuenta Corriente</option>
+            </select>
+            <select id="docType" class="inp inp-sm">
+              <option value="boleta">🧾 Boleta</option>
+              <option value="factura">📄 Factura</option>
+              <option value="interno">📝 Comprobante interno</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="cart-drawer-foot">
+          <!-- Totals (CLEAN — NO PROFIT LEAK) -->
+          <div class="totals-box">
+            <div class="row-between" style="font-size:12.5px">
+              <span class="muted">Subtotal Neto</span>
+              <span id="sumNet" class="mono bold">$0</span>
+            </div>
+            <div class="row-between" style="font-size:12.5px">
+              <span class="muted">IVA (19%)</span>
+              <span id="sumIva" class="mono bold">$0</span>
+            </div>
+            <div class="total-big">
+              <span class="extra" style="font-size:14px">TOTAL A COBRAR</span>
+              <span id="sumTotal" class="val">$0</span>
+            </div>
+          </div>
+
+          <button id="btnCheckout" type="button" class="btn btn-ok btn-lg" disabled>
+            ✅ Registrar Venta y Descontar Stock
+          </button>
+        </div>
+      </div>
+    </aside>
+  </div>
 
   <!-- ==================== MODAL: PRODUCT LIGHTBOX / ZOOM ==================== -->
   <div id="modalLightbox" class="modal-bg hidden">
@@ -1832,8 +1942,32 @@
     document.querySelectorAll('.modal-bg').forEach(bg => {
       bg.addEventListener('click', (e) => { if (e.target === bg) bg.classList.add('hidden'); });
     });
+
+    // Slide-Over Cart Drawer (Pedido Actual)
+    let cartDrawerOpen = false;
+    function openCartDrawer() {
+      cartDrawerOpen = true;
+      $('cartDrawerBg').classList.add('open');
+      $('cartDrawerBg').setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+      syncFloatingCart();
+    }
+    function closeCartDrawer() {
+      cartDrawerOpen = false;
+      $('cartDrawerBg').classList.remove('open');
+      $('cartDrawerBg').setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+      syncFloatingCart();
+    }
+    $('btnCloseCart').onclick = closeCartDrawer;
+    $('cartDrawerBg').addEventListener('click', (e) => { if (e.target === $('cartDrawerBg')) closeCartDrawer(); });
+
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') document.querySelectorAll('.modal-bg:not(.hidden)').forEach(m => m.classList.add('hidden'));
+      if (e.key === 'Escape') {
+        const openModals = document.querySelectorAll('.modal-bg:not(.hidden)');
+        if (openModals.length) openModals.forEach(m => m.classList.add('hidden'));
+        else if (cartDrawerOpen) closeCartDrawer();
+      }
     });
 
     function loadLocalDb() {
@@ -1871,14 +2005,38 @@
     setTheme((() => { try { return localStorage.getItem('robur_pos_theme_v3') || 'dark'; } catch (_) { return 'dark'; } })());
     $('btnTheme').onclick = () => setTheme(document.documentElement.classList.contains('light') ? 'dark' : 'light');
 
-    // Smart Floating Cart visibility (never overlaps sticky checkout button on desktop POS)
+    // Always-accessible Floating Pedido Actual button + Topbar badge + Preview quick button
+    function bumpFloatingCart() {
+      const el = $('floatingCart');
+      if (!el || el.classList.contains('hidden')) return;
+      el.classList.remove('bump-anim');
+      void el.offsetWidth;
+      el.classList.add('bump-anim');
+      clearTimeout(bumpFloatingCart._t);
+      bumpFloatingCart._t = setTimeout(() => el.classList.remove('bump-anim'), 460);
+    }
+
     function syncFloatingCart() {
       const t = calcCart();
-      const hasAny = state.cart.length > 0 || t.totalIva > 0;
-      const onDesktopPos = state.activeTab === 'pos' && window.innerWidth >= 1040;
-      $('floatingCart').classList.toggle('hidden', !hasAny || onDesktopPos);
-      $('fcCount').textContent = String(state.cart.length || 1);
-      $('fcTotal').textContent = clp(t.totalIva);
+      const lineCount = state.cart.length;
+      const hasAny = lineCount > 0 || t.totalIva > 0;
+      const hideDock = state.activeTab === 'vault' || cartDrawerOpen;
+      const fc = $('floatingCart');
+      fc.classList.toggle('hidden', hideDock);
+      fc.classList.toggle('is-empty', !hasAny);
+      $('fcCount').textContent = String(hasAny ? (lineCount || 1) : 0);
+      $('fcTotal').textContent = hasAny ? clp(t.totalIva) : 'Abrir ($0)';
+
+      $('topCartCount').textContent = String(hasAny ? (lineCount || 1) : 0);
+      $('btnTopCart').classList.toggle('has-items', hasAny);
+
+      const previewCartBtn = $('btnOpenCartFromPreview');
+      if (previewCartBtn) {
+        previewCartBtn.classList.toggle('hidden', !hasAny);
+        if (hasAny) {
+          previewCartBtn.textContent = `🧾 Abrir Pedido Actual (${lineCount || 1}) · ${clp(t.totalIva)} →`;
+        }
+      }
     }
     window.addEventListener('resize', syncFloatingCart);
 
@@ -1888,6 +2046,7 @@
         state.vaultUnlocked = false;
         syncVaultNavBadges();
       }
+      if (cartDrawerOpen) closeCartDrawer();
       state.activeTab = tab;
       document.querySelectorAll('.tab-view').forEach(v => v.classList.add('hidden'));
       $('view-' + tab).classList.remove('hidden');
@@ -1899,10 +2058,9 @@
     }
     document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
 
-    $('floatingCart').onclick = () => {
-      if (state.activeTab !== 'pos') switchTab('pos');
-      setTimeout(() => $('cartCard').scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
-    };
+    $('floatingCart').onclick = openCartDrawer;
+    $('btnTopCart').onclick = openCartDrawer;
+    $('btnOpenCartFromPreview').onclick = openCartDrawer;
 
     /* ═══════════════════════════════════════════════════════════════════
        PRODUCT LIGHTBOX (ZOOM FOTO + DETALLES)
@@ -1940,6 +2098,7 @@
         } else {
           pushCart({ item_id: it.id, sku: it.sku, name: it.name, qty: 1, unit: it.unit, unit_cost_net: Number(it.cost_net), unit_price_net: Number(it.sale_net) });
           renderCart();
+          bumpFloatingCart();
           toast(`Agregado ${it.sku} al pedido`);
         }
       };
@@ -2155,8 +2314,8 @@
         <rect x="194" y="${yTop}" width="252" height="${thick}" fill="url(#hoseGrad)" stroke="#090A0B" stroke-width="1.2"/>
         <line x1="198" y1="${yMid}" x2="442" y2="${yMid}" stroke="${stripeCol}" stroke-width="1.2" stroke-dasharray="10,6" opacity="0.55"/>
         ${spiralSvg}
-        ${hasSpiral ? `<rect x="218" y="${yMid-8}" width="204" height="16" rx="4" fill="#111419" opacity="0.93" stroke="${stripeCol}" stroke-width="0.7"/>` : ''}
-        <text x="320" y="${yMid+3.5}" fill="${stripeCol}" font-size="9.5" font-weight="800" font-family="monospace" text-anchor="middle" opacity="0.96">HIDRÁULICA ROBUR · ${esc(hose.hose_spec||'')} ${esc(inch)} · ${bar} BAR</text>
+        <rect x="216" y="${yMid-8.5}" width="208" height="17" rx="4" fill="#111419" opacity="0.93" stroke="${stripeCol}" stroke-width="${hasSpiral ? '0.8' : '0.45'}"/>
+        <text x="320" y="${yMid+3.5}" fill="${stripeCol}" font-size="9.5" font-weight="800" font-family="monospace" text-anchor="middle" opacity="0.98">HIDRÁULICA ROBUR · ${esc(hose.hose_spec||'')} ${esc(inch)} · ${bar} BAR</text>
         ${drawEnd(endA, 'L')}
         ${drawEnd(endB, 'R')}
         <line x1="196" y1="112" x2="444" y2="112" stroke="#F4AA36" stroke-width="1.3" stroke-dasharray="4,3"/>
@@ -2175,18 +2334,24 @@
       ];
       $('compStrip').innerHTML = pieces.map(p => {
         if (!p.item) {
-          return `<div class="comp-card" style="opacity:0.5;cursor:default">
-            <div class="comp-img" style="display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:11px"><span class="comp-tag">${p.tag}</span>Sin pieza</div>
-            <div class="comp-lbl muted">Cliente trae / no aplica</div>
+          return `<div class="comp-card" style="opacity:0.52;cursor:default">
+            <div class="comp-img" style="display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:10px">—</div>
+            <div class="comp-meta">
+              <div class="comp-tag">${p.tag}</div>
+              <div class="comp-lbl muted truncate">Sin pieza</div>
+              <div class="comp-sub truncate">Cliente trae / N/A</div>
+            </div>
           </div>`;
         }
         return `<div class="comp-card" data-zoom="${p.item.id}" title="Toca para ver foto y ficha">
           <div class="comp-img">
             <img src="${getItemImg(p.item)}" alt="${esc(p.item.name)}" />
-            <span class="comp-tag">${p.tag}</span>
           </div>
-          <div class="comp-lbl truncate">${esc(p.item.name)}</div>
-          <div class="comp-sub truncate">${esc(p.item.sku)} · ${esc(p.item.bin_location || '')}</div>
+          <div class="comp-meta">
+            <div class="comp-tag">${p.tag}</div>
+            <div class="comp-lbl truncate">${esc(p.item.name)}</div>
+            <div class="comp-sub truncate">${esc(p.item.sku)} · ${esc(p.item.bin_location || '')}</div>
+          </div>
         </div>`;
       }).join('');
       $('compStrip').querySelectorAll('[data-zoom]').forEach(el => {
@@ -2361,6 +2526,7 @@
 
       $('cartCrimp').value = (Number($('cartCrimp').value) || 0) + crimpFeeFor(hose);
       renderCart();
+      bumpFloatingCart();
       toast('Manguera armada agregada al pedido');
     };
 
@@ -2393,6 +2559,7 @@
           if (!it) return;
           pushCart({ item_id: it.id, sku: it.sku, name: it.name, qty: 1, unit: it.unit, unit_cost_net: Number(it.cost_net), unit_price_net: Number(it.sale_net) });
           renderCart();
+          bumpFloatingCart();
           toast(`Agregado: ${it.sku}`);
         };
       });
@@ -2416,6 +2583,7 @@
       if (Number.isFinite(n) && n > 0) {
         $('cartCrimp').value = (Number($('cartCrimp').value) || 0) + n;
         renderCart();
+        bumpFloatingCart();
         closeModal('modalCrimpOnly');
         toast(`Prensado solo (+${clp(n)} neto) sumado`);
       }
@@ -2433,6 +2601,7 @@
       if (!name || !Number.isFinite(price) || price < 0) return;
       pushCart({ item_id: null, sku: 'MANUAL', name, qty, unit: 'un', unit_cost_net: 0, unit_price_net: price });
       renderCart();
+      bumpFloatingCart();
       closeModal('modalManualItem');
       toast(`Ítem manual agregado: ${name}`);
     };
@@ -2466,7 +2635,7 @@
 
       const box = $('cartList');
       if (!state.cart.length) {
-        box.innerHTML = '<div class="muted" style="text-align:center;padding:24px 10px;font-size:12.5px">Arma una manguera a la izquierda o suma un repuesto del catálogo para ver el total a cobrar.</div>';
+        box.innerHTML = '<div class="muted" style="text-align:center;padding:24px 10px;font-size:12.5px">Arma una manguera en el configurador o suma repuestos del catálogo para ver el total a cobrar.</div>';
       } else {
         box.innerHTML = state.cart.map((l, i) => {
           const inv = l.item_id ? state.items.find(x => x.id === l.item_id) : null;
@@ -2596,6 +2765,7 @@
         const txt = formatReceipt(saleNum, cust, mach, cartSnap, { ...t, finalNet, ivaAmt, totalIva });
         $('receiptPre').textContent = txt;
         $('btnWa').href = `https://wa.me/${phone.replace(/\D/g,'')}?text=${encodeURIComponent(txt)}`;
+        closeCartDrawer();
         openModal('modalReceipt');
 
         state.cart = []; $('cartCrimp').value = 0;
@@ -2687,6 +2857,7 @@
           } else {
             pushCart({ item_id: it.id, sku: it.sku, name: it.name, qty: 1, unit: it.unit, unit_cost_net: Number(it.cost_net), unit_price_net: Number(it.sale_net) });
             renderCart();
+            bumpFloatingCart();
             toast(`Agregado ${it.sku} al pedido`);
           }
         };
